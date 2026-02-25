@@ -24,6 +24,7 @@ jobs:
           git checkout main
           git pull origin main
           cd frontend/
+          npx tsc --noEmit
           npm run build
           cp -rT build/ ../api/public/
           cd ..
@@ -58,6 +59,7 @@ jobs:
           git checkout main
           git pull origin main
           cd frontend/
+          npx tsc --noEmit
           npm run build
           cp -rT build/ ../api/public/
           cd ..

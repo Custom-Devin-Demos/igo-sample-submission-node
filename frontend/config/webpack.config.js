@@ -19,7 +19,7 @@ const getCSSModuleLocalIdent = require('react-dev-utils/getCSSModuleLocalIdent')
 const paths = require('./paths');
 const getClientEnvironment = require('./env');
 const ModuleNotFoundPlugin = require('react-dev-utils/ModuleNotFoundPlugin');
-const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin-alt');
+const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin');
 const typescriptFormatter = require('react-dev-utils/typescriptFormatter');
 
 // Source maps are resource heavy and can cause out of memory issue for large source files.
@@ -530,31 +530,27 @@ module.exports = function(webpackEnv) {
             // TypeScript type checking
             useTypeScript &&
                 new ForkTsCheckerWebpackPlugin({
-                    typescript: resolve.sync('typescript', {
-                        basedir: paths.appNodeModules,
-                    }),
-                    async: false,
-                    checkSyntacticErrors: true,
-                    tsconfig: paths.appTsConfig,
-                    compilerOptions: {
-                        module: 'esnext',
-                        moduleResolution: 'node',
-                        resolveJsonModule: true,
-                        isolatedModules: true,
-                        noEmit: true,
-                        jsx: 'preserve',
+                    typescript: {
+                        typescriptPath: resolve.sync('typescript', {
+                            basedir: paths.appNodeModules,
+                        }),
+                        configFile: paths.appTsConfig,
+                        diagnosticOptions: {
+                            syntactic: true,
+                        },
                     },
-                    reportFiles: [
-                        '**',
-                        '!**/*.json',
-                        '!**/__tests__/**',
-                        '!**/?(*.)(spec|test).*',
-                        '!**/src/setupProxy.*',
-                        '!**/src/setupTests.*',
-                    ],
-                    watch: paths.appSrc,
-                    silent: true,
-                    formatter: typescriptFormatter,
+                    async: isEnvDevelopment,
+                    issue: {
+                        include: [
+                            { file: '**/*.{ts,tsx}' },
+                        ],
+                        exclude: [
+                            { file: '**/__tests__/**' },
+                            { file: '**/?(*.)(spec|test).*' },
+                            { file: '**/src/setupProxy.*' },
+                            { file: '**/src/setupTests.*' },
+                        ],
+                    },
                 }),
         ].filter(Boolean),
         // Some libraries import Node modules but don't use them in the browser.
