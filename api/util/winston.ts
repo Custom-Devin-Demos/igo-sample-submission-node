@@ -1,8 +1,7 @@
-const winston = require('winston');
-// // const winston = require('winston');
+import winston from 'winston';
 
 const { format } = winston;
-const { constants } = require('./constants');
+import { constants } from './constants';
 
 const logLabel = constants.logger;
 const container = new winston.Container();
@@ -40,4 +39,4 @@ if (process.env.NODE_ENV === 'production') {
     );
 }
 
-exports.logger = container.get(logLabel);
+export const logger = container.get(logLabel);

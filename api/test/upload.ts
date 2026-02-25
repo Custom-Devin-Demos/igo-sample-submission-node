@@ -1,4 +1,4 @@
-const { chai, server } = require('./testConfig');
+import { chai, server } from './testConfig';
 // const BookModel = require("../models/BookModel");
 
 /**
@@ -38,10 +38,10 @@ describe('Upload', () => {
      */
     describe('/GET headerValues', () => {
         it('it should GET initial header values', (done) => {
-            chai.request(server)
+            (chai as any).request(server)
                 .get('/api/upload/headerValues')
                 // .set("Authorization", "Bearer " + userTestData.token)
-                .end((err, res) => {
+                .end((err: any, res: any) => {
                     // if LIMS up and running in test env
                     if (res.status === 200) {
                         res.should.have.status(200);
@@ -63,10 +63,10 @@ describe('Upload', () => {
     describe('/GET materialsAndSpecies', () => {
         it('it should GET materials and species for recipe', (done) => {
             let recipe = 'WGS_Deep';
-            chai.request(server)
+            (chai as any).request(server)
                 .get('/api/upload/materialsAndSpecies?recipe=' + recipe)
                 // .set("Authorization", "Bearer " + userTestData.token)
-                .end((err, res) => {
+                .end((err: any, res: any) => {
                     // if LIMS up and running in test env
                     if (res.status === 200) {
                         res.should.have.status(200);
@@ -91,10 +91,10 @@ describe('Upload', () => {
     describe('/GET applicationsAndContainers', () => {
         it('it should GET materials and species for material', (done) => {
             let material = 'Cells';
-            chai.request(server)
+            (chai as any).request(server)
                 .get('/api/upload/applicationsAndContainers?material=' + material)
                 // .set("Authorization", "Bearer " + userTestData.token)
-                .end((err, res) => {
+                .end((err: any, res: any) => {
                     // if LIMS up and running in test env
                     if (res.status === 200) {
                         res.should.have.status(200);
@@ -117,10 +117,10 @@ describe('Upload', () => {
     describe('/GET picklist', () => {
         it('it should GET picklist', (done) => {
             let picklist = 'Cells';
-            chai.request(server)
+            (chai as any).request(server)
                 .get('/api/upload/picklist?picklist=' + picklist)
                 // .set("Authorization", "Bearer " + userTestData.token)
-                .end((err, res) => {
+                .end((err: any, res: any) => {
                     // if LIMS up and running in test env
                     if (res.status === 200) {
                         res.should.have.status(200);
@@ -144,7 +144,7 @@ describe('Upload', () => {
     //  */
     // describe("/GET All Submissions", () => {
     //     it("it should GET all the submissions", done => {
-    //         chai.request(server)
+    //         (chai as any).request(server)
     //             .get("/api/submit")
     //             // .set("Authorization", "Bearer " + userTestData.token)
     //             .end((err, res) => {
@@ -162,7 +162,7 @@ describe('Upload', () => {
     //  */
     // describe("/POST Login", () => {
     //     it("it should do user Login for book", done => {
-    //         chai.request(server)
+    //         (chai as any).request(server)
     //             .post("/api/auth/login")
     //             .send({
     //                 email: userTestData.email,
@@ -184,7 +184,7 @@ describe('Upload', () => {
     //  */
     // describe("/POST Book Store", () => {
     //     it("It should send validation error for store book", done => {
-    //         chai.request(server)
+    //         (chai as any).request(server)
     //             .post("/api/book")
     //             .send()
     //             .set("Authorization", "Bearer " + userTestData.token)
@@ -200,7 +200,7 @@ describe('Upload', () => {
     //  */
     // describe("/POST Book Store", () => {
     //     it("It should store book", done => {
-    //         chai.request(server)
+    //         (chai as any).request(server)
     //             .post("/api/book")
     //             .send(testData)
     //             .set("Authorization", "Bearer " + userTestData.token)
@@ -219,7 +219,7 @@ describe('Upload', () => {
     //  */
     // describe("/GET All book", () => {
     //     it("it should GET all the books", done => {
-    //         chai.request(server)
+    //         (chai as any).request(server)
     //             .get("/api/book")
     //             .set("Authorization", "Bearer " + userTestData.token)
     //             .end((err, res) => {
@@ -238,7 +238,7 @@ describe('Upload', () => {
     //  */
     // describe("/GET/:id book", () => {
     //     it("it should GET the books", done => {
-    //         chai.request(server)
+    //         (chai as any).request(server)
     //             .get("/api/book/" + testData._id)
     //             .set("Authorization", "Bearer " + userTestData.token)
     //             .end((err, res) => {
@@ -256,7 +256,7 @@ describe('Upload', () => {
     //  */
     // describe("/PUT/:id book", () => {
     //     it("it should PUT the books", done => {
-    //         chai.request(server)
+    //         (chai as any).request(server)
     //             .put("/api/book/" + testData._id)
     //             .send(testData)
     //             .set("Authorization", "Bearer " + userTestData.token)
@@ -275,7 +275,7 @@ describe('Upload', () => {
     //  */
     // describe("/DELETE/:id book", () => {
     //     it("it should DELETE the books", done => {
-    //         chai.request(server)
+    //         (chai as any).request(server)
     //             .delete("/api/book/" + testData._id)
     //             .set("Authorization", "Bearer " + userTestData.token)
     //             .end((err, res) => {

@@ -26,8 +26,14 @@ jobs:
           cd frontend/
           npm run build
           cp -rT build/ ../api/public/
+          cd ../api/
+          npm run build
           cd ..
-          cp -rT api/ /srv/www/sample-submission/
+          cp -rT api/dist/ /srv/www/sample-submission/
+          cp api/package.json /srv/www/sample-submission/
+          cp api/package-lock.json /srv/www/sample-submission/
+          cp -rT api/public/ /srv/www/sample-submission/public/
+          cp -rT api/node_modules/ /srv/www/sample-submission/node_modules/
           chmod -R 775 /srv/www/sample-submission/public/
           echo "🔁 Checking if app exists in PM2..."
           if pm2 list | grep -q "sample-submission"; then
@@ -36,7 +42,7 @@ jobs:
           else
             echo "App doesn't exist, starting..."
             cd /srv/www/sample-submission/
-            pm2 start app.js --name sample-submission
+            pm2 start server.js --name sample-submission
           fi
           sleep 5
           if ! pm2 show sample-submission | grep -q "status.*online"; then
@@ -60,8 +66,14 @@ jobs:
           cd frontend/
           npm run build
           cp -rT build/ ../api/public/
+          cd ../api/
+          npm run build
           cd ..
-          cp -rT api/ /srv/www/sample-submission/
+          cp -rT api/dist/ /srv/www/sample-submission/
+          cp api/package.json /srv/www/sample-submission/
+          cp api/package-lock.json /srv/www/sample-submission/
+          cp -rT api/public/ /srv/www/sample-submission/public/
+          cp -rT api/node_modules/ /srv/www/sample-submission/node_modules/
           chmod -R 775 /srv/www/sample-submission/public/
           pm2 restart sample-submission
           sleep 5

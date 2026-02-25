@@ -1,15 +1,15 @@
-const apiResponse = require('../util/apiResponse');
-const { body, validationResult } = require('express-validator');
-const services = require('../services/services');
-const util = require('../util/helpers');
+import * as apiResponse from '../util/apiResponse';
+import { body, validationResult } from 'express-validator';
+import * as services from '../services/services';
+import * as util from '../util/helpers';
 import CacheService from '../util/cache';
 const ttl = 60 * 60 * 1; // cache for 1 Hour
 const cache = new CacheService(ttl);
 
-exports.grid = [
-    function (req, res) {
+export const grid = [
+    function (req: any, res: any) {
         let columnsPromise = cache.get('ReceiptPromote+Ordering-Picklist', () => services.getPicklist('ReceiptPromote+Ordering'));
-        Promise.all([columnsPromise]).then((results) => {
+        Promise.all([columnsPromise]).then((results: any[]) => {
             if (results.some((x) => x.length === 0)) {
                 return apiResponse.errorResponse(res, 'Could not retrieve promote grid.');
             }
@@ -17,7 +17,7 @@ exports.grid = [
             let gridPromise = cache.get('Promote-Grid', () => util.generatePromoteGrid(columnsResult));
 
             Promise.all([gridPromise])
-                .then((results) => {
+                .then((results: any[]) => {
                     if (results.some((x) => x.length === 0)) {
                         return apiResponse.errorResponse(res, 'Could not retrieve promote grid.');
                     }
@@ -31,13 +31,13 @@ exports.grid = [
     },
 ];
 
-exports.load = [
+export const load = [
     body('queryType')
         .isString()
         .trim()
         .withMessage('queryType must be specified and one of the following: investigator, serviceId, userId or project.'),
     body('query').isString().trim().withMessage('query must be specified.'),
-    function (req, res) {
+    function (req: any, res: any) {
         const errors = validationResult(req);
         if (!errors.isEmpty()) {
             return apiResponse.validationErrorWithData(res, 'Validation error.', errors.array());
@@ -46,7 +46,7 @@ exports.load = [
             let query = req.body.query;
 
             let samplesPromise = util.loadBankedSamples(queryType, query);
-            Promise.all([samplesPromise]).then((results) => {
+            Promise.all([samplesPromise]).then((results: any[]) => {
                 if (!results || results.some((x) => x.length === 0)) {
                     return apiResponse.errorResponse(res, `Could not find samples for ${queryType} = ${query}.`);
                 }
@@ -65,7 +65,7 @@ exports.load = [
  *
  * @returns {Object}
  */
-exports.promote = [
+export const promote = [
     body('requestId').optional().isString().withMessage('RequestId must be String.'),
     body('projectId').optional().isString().withMessage('ProjectId must be String.'),
     body('serviceId').optional().isString().withMessage('ServiceId must be String.'),
@@ -73,7 +73,7 @@ exports.promote = [
     body('dryrun').isBoolean().withMessage('dryrun must be Boolean.'),
     body('transactionId').isInt().withMessage('transactionId must be Int.'),
     body('bankedSampleIds').isArray().isLength({ min: 1 }).trim().withMessage('bankedSampleId must be array of recordIds.'),
-    function (req, res) {
+    function (req: any, res: any) {
         const errors = validationResult(req);
         if (!errors.isEmpty()) {
             return apiResponse.validationErrorWithData(res, 'Validation error.', errors.array());
@@ -100,14 +100,14 @@ exports.promote = [
                 let promoteResult;
                 if (dryrun) {
                     promoteResult = result;
-                    return apiResponse.successResponse(res, promoteResult);
+                    return apiResponse.successResponse(res, String(promoteResult));
                 } else {
                     promoteResult = result;
-                    return apiResponse.successResponse(res, promoteResult);
+                    return apiResponse.successResponse(res, String(promoteResult));
                 }
             })
-            .catch(function (err) {
-                return apiResponse.errorResponse(res, err);
+            .catch(function (err: any) {
+                return apiResponse.errorResponse(res, String(err));
             });
     },
 ];

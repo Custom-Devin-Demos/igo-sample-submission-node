@@ -1,4 +1,4 @@
-var mongoose = require('mongoose');
+import mongoose from 'mongoose';
 // Make Mongoose use `findOneAndUpdate()`. Note that this option is `true`
 // by default, you need to set it to false.
 mongoose.set('useFindAndModify', false);
@@ -42,7 +42,7 @@ var DmpSubmissionSchema = new mongoose.Schema(
 DmpSubmissionSchema.static('findOrCreateSub', function (id, username) {
     return new Promise((resolve, reject) => {
         if (id) {
-            this.findById(ObjectId(id)).exec(function (err, dbSubmission) {
+            this.findById(ObjectId(id)).exec(function (err: any, dbSubmission: any) {
                 if (err || !dbSubmission) {
                     reject('Could not retrieve submission.');
                 } else {
@@ -61,4 +61,4 @@ DmpSubmissionSchema.pre('findOneAndUpdate', function (next) {
     next();
 });
 
-module.exports = mongoose.model('DmpSubmission', DmpSubmissionSchema);
+export default mongoose.model('DmpSubmission', DmpSubmissionSchema);

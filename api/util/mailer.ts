@@ -1,6 +1,6 @@
-const nodemailer = require('nodemailer');
-const { logger } = require('../util/winston');
-const { emailConfig } = require('./constants');
+import nodemailer from 'nodemailer';
+import { logger } from '../util/winston';
+import { emailConfig } from './constants';
 
 // create reusable transporter object using the default SMTP transport
 let transporter = nodemailer.createTransport({
@@ -16,11 +16,11 @@ let transporter = nodemailer.createTransport({
     // }
 });
 
-exports.sendNotification = function (submission) {
+export function sendNotification(submission: any) {
     let recipients = [emailConfig.notificationRecipients];
 
     let sampleIdsString = '';
-    submission.gridValues.map((element) => {
+    submission.gridValues.map((element: any) => {
         sampleIdsString += `<br> ${element.userId}`;
     });
 
@@ -50,7 +50,7 @@ exports.sendNotification = function (submission) {
         .catch((error) => console.log(error));
 };
 
-exports.sendDMPSubNotification = function (submission) {
+export function sendDMPSubNotification(submission: any) {
     let recipients = [emailConfig.notificationDMPRecipients];
 
     let subject = `${emailConfig.DMPsubject}`;
@@ -62,8 +62,8 @@ exports.sendDMPSubNotification = function (submission) {
     }
 
     let sampleIdsString = '';
-    let projectTitles = [];
-    submission.gridValues.map((element) => {
+    let projectTitles: any[] = [];
+    submission.gridValues.map((element: any) => {
         if (element.molecularPathologyAccessionNumber && element.molecularPathologyAccessionNumber.length > 0) {
             sampleIdsString += `<br> ${element.molecularPathologyAccessionNumber}`;
         } else {
@@ -74,7 +74,7 @@ exports.sendDMPSubNotification = function (submission) {
             projectTitles.push(element.projectTitle);
         }
     });
-    const projectTitlesString = projectTitles.join(', ');
+    const projectTitlesString: any = projectTitles.join(', ');
 
     let email = {
         subject: `${subject}`,
@@ -96,7 +96,7 @@ exports.sendDMPSubNotification = function (submission) {
         .catch((error) => console.log(error));
 };
 
-const sendToPms = (submissionFormValues) => {
+const sendToPms = (submissionFormValues: any) => {
     let isPmApp = emailConfig.cmoPmEmailApplications.includes(submissionFormValues.application);
     let isHuman = submissionFormValues.species === 'Human';
     if (isHuman && isPmApp) {
@@ -104,7 +104,7 @@ const sendToPms = (submissionFormValues) => {
     } else return false;
 };
 
-const sendToSingleCellTeam = (submissionFormValues) => {
+const sendToSingleCellTeam = (submissionFormValues: any) => {
     let isSingleCellApp = emailConfig.singleCellEmailApplications.includes(submissionFormValues.application);
     let notLibraryOrPool = !(submissionFormValues.material === 'DNA/cDNA Library' || submissionFormValues.material === 'Pooled Library');
     if (isSingleCellApp && notLibraryOrPool) {
@@ -112,7 +112,7 @@ const sendToSingleCellTeam = (submissionFormValues) => {
     } else return false;
 };
 
-exports.send = function (from, to, subject, html) {
+export function send(from: string, to: string, subject: string, html: string) {
     // send mail with defined transport object
     // visit https://nodemailer.com/ for more options
     return transporter.sendMail({

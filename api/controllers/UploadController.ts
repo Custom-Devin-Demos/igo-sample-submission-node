@@ -1,23 +1,23 @@
-const apiResponse = require('../util/apiResponse');
-const { body, query, validationResult } = require('express-validator');
-const util = require('../util/helpers');
-const services = require('../services/services');
-const crdbServices = require('../services/crdbServices');
+import * as apiResponse from '../util/apiResponse';
+import { body, query, validationResult } from 'express-validator';
+import * as util from '../util/helpers';
+import * as services from '../services/services';
+import * as crdbServices from '../services/crdbServices';
 import CacheService from '../util/cache';
-const { logger } = require('../util/winston');
+import { logger } from '../util/winston';
 const ttl = 60 * 60 * 1; // cache for 1 Hour
 const cache = new CacheService(ttl); // Create a new cache service instance
-const { constants } = require('../util/constants');
+import { constants } from '../util/constants';
 import { readableRecipesLib, reverseReadableRecipesLib } from '../constants';
 /**
  * Initial State, returns header values for submission form.
  *
  * @returns {Object}
  */
-exports.headerValues = [
-    function (req, res) {
+export const headerValues = [
+    function (req: any, res: any) {
         let containers = constants.containers;
-        let promises = [];
+        let promises: any[] = [];
         constants.headerPicklists.map((picklist) => {
             promises.push(cache.get(`${picklist}-Picklist`, () => services.getPicklist(picklist)));
         });
@@ -36,7 +36,7 @@ exports.headerValues = [
                     readLengthsResult,
                 ] = results;
                 let currentApplications = applicationsResult.filter(
-                    (application) => !constants.deprecatedApplications.includes(application.toLowerCase())
+                    (application: any) => !constants.deprecatedApplications.includes(application.toLowerCase())
                 );
                 let responseObject = {
                     applications: currentApplications,
@@ -62,9 +62,9 @@ exports.headerValues = [
  *
  * @returns {Object}
  */
-exports.materialsAndSpecies = [
+export const materialsAndSpecies = [
     query('recipe').isLength({ min: 1 }).trim().withMessage('Recipe must be specified.'),
-    function (req, res) {
+    function (req: any, res: any) {
         const errors = validationResult(req);
         if (!errors.isEmpty()) {
             return apiResponse.validationErrorWithData(res, 'Validation error.', errors.array());
@@ -92,9 +92,9 @@ exports.materialsAndSpecies = [
  *
  * @returns {Object}
  */
-exports.applicationsAndContainers = [
+export const applicationsAndContainers = [
     query('material').isLength({ min: 1 }).trim().withMessage('Material must be specified.'),
-    function (req, res) {
+    function (req: any, res: any) {
         try {
             const errors = validationResult(req);
             if (!errors.isEmpty()) {
@@ -118,14 +118,14 @@ exports.applicationsAndContainers = [
             }
         } catch (err) {
             logger.error(err);
-            return apiResponse.errorResponse(res, err);
+            return apiResponse.errorResponse(res, String(err));
         }
     },
 ];
 
-exports.picklist = [
+export const picklist = [
     query('picklist').isLength({ min: 1 }).trim().withMessage('Picklist must be specified.'),
-    function (req, res) {
+    function (req: any, res: any) {
         try {
             const errors = validationResult(req);
             if (!errors.isEmpty()) {
@@ -147,12 +147,12 @@ exports.picklist = [
             }
         } catch (err) {
             logger.error(err);
-            return apiResponse.errorResponse(res, err);
+            return apiResponse.errorResponse(res, String(err));
         }
     },
 ];
 
-exports.grid = [
+export const grid = [
     body('application').isLength({ min: 1 }).trim().withMessage('Application must be present.'),
     body('material').isLength({ min: 1 }).trim().withMessage('Material must be present.'),
     body('serviceId').isLength({ min: 1 }).trim().withMessage('ServiceId must be present.'),
@@ -162,14 +162,14 @@ exports.grid = [
     body('patientIdType').optional(),
     body('groupingChecked').optional(),
     body('sequencingReadLength').optional(),
-    function (req, res) {
+    function (req: any, res: any) {
         const errors = validationResult(req);
         if (!errors.isEmpty()) {
             return apiResponse.validationErrorWithData(res, 'Validation error.', errors.array());
         } else {
             let formValues = req.body;
             let material = formValues.material;
-            let application = reverseReadableRecipesLib[formValues.application];
+            let application = (reverseReadableRecipesLib as any)[formValues.application];
             if (formValues.application.includes('_') || formValues.application ==='ATAC' || formValues.application === 'PEDPEG') {
                 application = formValues.application;
             }
@@ -180,8 +180,8 @@ exports.grid = [
             }
 
             let columnsPromise = cache.get(`${material}-${application}-Columns`, () => services.getColumns(cleanedMaterial, application));
-            Promise.all([columnsPromise])
-                .then((results) => {
+                        Promise.all([columnsPromise])
+                            .then((results: any[]) => {
                     if (!results || results.some((x) => x.length === 0)) {
                         return apiResponse.errorResponse(res, `Could not retrieve grid for '${material}' and '${application}'.`);
                     }
@@ -189,8 +189,8 @@ exports.grid = [
                     let gridPromise = util.generateGrid(columnsResult, res.user.role, formValues);
                     // let gridPromise = util.generateGrid(columnsResult, 'lab_member', formValues);
 
-                    Promise.all([gridPromise])
-                        .then((results) => {
+                                        Promise.all([gridPromise])
+                                            .then((results: any[]) => {
                             if (results.some((x) => x.length === 0)) {
                                 return apiResponse.errorResponse(res, `Could not retrieve grid for '${material}' and '${application}'.`);
                             }
@@ -211,10 +211,10 @@ exports.grid = [
 ];
 
 // MRN to C-ID
-exports.mrnToCid = [
+export const mrnToCid = [
     body('patientId').isLength({ min: 1 }).trim().withMessage('patientId must be specified.'),
 
-    function (req, res) {
+    function (req: any, res: any) {
         try {
             const errors = validationResult(req);
             if (!errors.isEmpty()) {
@@ -225,16 +225,16 @@ exports.mrnToCid = [
 
                 let patientIdPromise = crdbServices.getCrdbId(patientId);
 
-                Promise.all([patientIdPromise])
+                                Promise.all([patientIdPromise])
 
-                    .then((results) => {
+                                    .then((results: any[]) => {
                         if (results.some((x) => x.length === 0)) {
                             return apiResponse.errorResponse(res, 'Could not anonymize ID.');
                         }
                         let [patientIdResult] = results;
                         let responseObject = {
                             ...patientIdResult,
-                            normalizedPatientId: constants.MRN_REDACTED_STRING,
+                            normalizedPatientId: constants.mrnRedactedString,
                         };
                         return apiResponse.successResponseWithData(res, 'Operation success', responseObject);
                     })
@@ -245,7 +245,7 @@ exports.mrnToCid = [
             }
         } catch (err) {
             logger.error('Error calling CRDB.');
-            return apiResponse.errorResponse(res, err);
+            return apiResponse.errorResponse(res, String(err));
         }
     },
 ];
@@ -253,10 +253,10 @@ exports.mrnToCid = [
 // MRN to C-ID
 // C-ID verification
 // DMP-ID to MRN to C-ID
-exports.deidentifyIds = [
+export const deidentifyIds = [
     body('ids').isJSON().isLength({ min: 1 }).trim().withMessage('ids must be specified.'),
     body('username').optional(),
-    function (req, res) {
+    function (req: any, res: any) {
         try {
             const errors = validationResult(req);
             if (!errors.isEmpty()) {
@@ -291,12 +291,12 @@ exports.deidentifyIds = [
     },
 ];
 
-exports.additionalRows = [
+export const additionalRows = [
     body('formValues').isJSON().isLength({ min: 1 }).trim().withMessage('formValues must be JSON.'),
     body('columnFeatures').isJSON().isLength({ min: 1 }).trim().withMessage('columnFeatures must be JSON.'),
     body('prevRowNumber').isInt().isLength({ min: 1 }).trim().withMessage('prevRowNumber must be int.'),
     body('newRowNumber').isInt().isLength({ min: 1 }).trim().withMessage('newRowNumber must be int.'),
-    function (req, res) {
+    function (req: any, res: any) {
         try {
             const errors = validationResult(req);
             if (!errors.isEmpty()) {
@@ -309,7 +309,7 @@ exports.additionalRows = [
 
                 let rowPromise = util.generateAdditionalRows(columnFeatures, formValues, prevRowNumber, newRowNumber);
 
-                Promise.all([rowPromise]).then((results) => {
+                Promise.all([rowPromise]).then((results: any[]) => {
                     if (results.some((x) => x.length === 0)) {
                         return apiResponse.errorResponse(res, 'Could not retrieve autofilled row.');
                     }
@@ -322,16 +322,17 @@ exports.additionalRows = [
             }
         } catch (err) {
             logger.error(err);
-            return apiResponse.errorResponse(res, err);
+            return apiResponse.errorResponse(res, String(err));
         }
     },
 ];
 
-exports.export = [
+// 'export' is a reserved word, so we use a workaround
+const exportGrid = [
     body('grid').isJSON().isLength({ min: 1 }).trim().withMessage('grid must be JSON.'),
     body('application').isLength({ min: 1 }).trim().withMessage('Application must be present.'),
     body('material').isLength({ min: 1 }).trim().withMessage('Material must be present.'),
-    function (req, res) {
+    function (req: any, res: any) {
         const errors = validationResult(req);
         if (!errors.isEmpty()) {
             return apiResponse.validationErrorWithData(res, 'Validation error.', errors.array());
@@ -347,3 +348,5 @@ exports.export = [
         });
     },
 ];
+
+export { exportGrid as export };

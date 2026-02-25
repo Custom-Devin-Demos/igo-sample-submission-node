@@ -1,5 +1,5 @@
-var express = require('express');
-const SubmissionController = require('../controllers/SubmissionController');
+import express from 'express';
+import * as SubmissionController from '../controllers/SubmissionController';
 
 var router = express.Router();
 
@@ -15,4 +15,4 @@ router.post('/delete', SubmissionController.delete);
 router.post('/submit', SubmissionController.submit);
 router.post('/unsubmit', SubmissionController.unsubmit);
 
-module.exports = router;
+export default router;

@@ -1,5 +1,5 @@
-var express = require('express');
-const DmpController = require('../controllers/DmpController');
+import express from 'express';
+import * as DmpController from '../controllers/DmpController';
 
 var router = express.Router();
 
@@ -26,4 +26,4 @@ router.get('/readyForDmp', DmpController.readyForDmp);
 // router.post('/additionalRows', DmpController.additionalRows);
 // router.post('/export', DmpController.export);
 
-module.exports = router;
+export default router;

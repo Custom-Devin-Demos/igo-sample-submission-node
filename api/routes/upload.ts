@@ -1,5 +1,5 @@
-var express = require('express');
-const UploadController = require('../controllers/UploadController');
+import express from 'express';
+import * as UploadController from '../controllers/UploadController';
 
 var router = express.Router();
 
@@ -13,4 +13,4 @@ router.post('/mrnToCid', UploadController.mrnToCid);
 router.post('/additionalRows', UploadController.additionalRows);
 router.post('/export', UploadController.export);
 
-module.exports = router;
+export default router;

@@ -1,8 +1,8 @@
-const services = require('../services/services');
-const crdbServices = require('../services/crdbServices');
-const { logger } = require('../util/winston');
-const { constants } = require('./constants');
-const submitColumns = require('./columns');
+import * as services from '../services/services';
+import * as crdbServices from '../services/crdbServices';
+import { logger } from '../util/winston';
+import { constants } from './constants';
+import * as submitColumns from './columns';
 import CacheService from './cache';
 import { v4 as uuidv4 } from 'uuid';
 import moment from 'moment';
@@ -10,13 +10,14 @@ import { Logform } from 'winston';
 import { reverseReadableRecipesLib } from '../constants';
 import {coverageMapping,sequencingMapping,preservationMapping , specimenTypeMapping} from './gridconstants';
 
-const fs = require('fs');
+import fs from 'fs';
 
-var _ = require('lodash');
+import _ from 'lodash';
 
-const dmpColumns = require('./dmpColumns');
+import * as dmpColumns from './dmpColumns';
 const ttl = 60 * 60 * 1; // cache for 1 Hour
 const cache = new CacheService(ttl); // Create a new cache service instance
+const APP_VERSION = process.env.APP_VERSION;
 
 //  * Use this to find where console.log statements are coming from
 // ['log', 'warn', 'error'].forEach((methodName) => {
@@ -46,23 +47,23 @@ const cache = new CacheService(ttl); // Create a new cache service instance
 //     };
 // });
 
-exports.createSharedString = (shared, username) => {
+export const createSharedString = (shared: any, username: any) => {
     let sharedSet = new Set();
     let sharedArray = shared.split(',');
 
-    sharedSet.add(...sharedArray);
+    sharedArray.forEach((item: any) => sharedSet.add(item));
     sharedSet.add(`${username}@mskcc.org`);
 
     return Array.from(sharedSet).join(',');
 };
 
-exports.getContainers = (material) => {
+export const getContainers = (material: any) => {
     if (material in constants.containersByMaterial) {
-        return constants.containersByMaterial[material];
+        return (constants.containersByMaterial as any)[material];
     } else return [];
 };
 
-exports.getSpecies = (recipe) => {
+export const getSpecies = (recipe: any) => {
     if (constants.humanApplications.includes(recipe.toLowerCase())) return ['Human'];
     if (constants.mouseApplications.includes(recipe.toLowerCase())) return ['Mouse'];
     if (constants.humanOrMouseApplications.includes(recipe.toLowerCase())) return ['Human', 'Mouse'];
@@ -72,15 +73,15 @@ exports.getSpecies = (recipe) => {
     }
 };
 
-const getColumnNamesFromLimsCols = (limsColumns) => {
-    return limsColumns.map((element) => element[0]);
+const getColumnNamesFromLimsCols = (limsColumns: any) => {
+    return limsColumns.map((element: any) => element[0]);
 };
 
-const cacheAllPicklists = (limsColumns, allColumns) => {
+const cacheAllPicklists = (limsColumns: any, allColumns: any) => {
     return new Promise((resolve, reject) => {
-        let picklistPromises = [];
-        let picklists = {};
-        limsColumns.map((columnName) => {
+        let picklistPromises: any[] = [];
+        let picklists: Record<string, any> = {};
+        limsColumns.map((columnName: any) => {
             if (!allColumns.gridColumns[columnName]) {
                 logger.info(`Column '${columnName}' not found in possible columns.`);
                 if (!allColumns.deprecatedColumns.includes(columnName)) {
@@ -108,19 +109,19 @@ const cacheAllPicklists = (limsColumns, allColumns) => {
                     logger.error('Could not cache picklists.');
                 }
                 Object.keys(picklists).map((element, index) => {
-                    picklists[element] = results[index];
+                    picklists[element] = results![index];
                 });
                 resolve(picklists);
             });
     });
 };
 
-export function generateGrid(limsColumnList, userRole, formValues, type = 'upload') {
-    let allColumns = submitColumns;
+export function generateGrid(limsColumnList: any, userRole: any, formValues: any, type = 'upload') {
+    let allColumns: any = submitColumns;
     if (type == 'dmp') {
         allColumns = dmpColumns;
     }
-    return new Promise((resolve, reject) => {
+    return new Promise<any>((resolve, reject) => {
         let columns = {
             columnFeatures: [],
             rowData: [],
@@ -132,7 +133,7 @@ export function generateGrid(limsColumnList, userRole, formValues, type = 'uploa
             reject('Invalid Combination.');
         }
         // combinations with no optional columns return an empty element we need to filter out
-        limsColumnList = limsColumnList.filter((element) => element[0] !== '');
+        limsColumnList = limsColumnList.filter((element: any) => element[0] !== '');
 
         let columnNamesOnly = getColumnNamesFromLimsCols(limsColumnList);
 
@@ -141,8 +142,8 @@ export function generateGrid(limsColumnList, userRole, formValues, type = 'uploa
             .then((columns) => hideColumns(columns, userRole))
             .then((columns) => fillData(columns, formValues))
             .then((columns) => {
-                if (columns.columnFeatures.some((x) => x.data === 'wellPosition')) {
-                    setWellPos(columns).then(resolve(columns));
+                if (columns.columnFeatures.some((x: any) => x.data === 'wellPosition')) {
+                    setWellPos(columns).then(() => resolve(columns));
                 } else {
                     resolve(columns);
                 }
@@ -154,15 +155,15 @@ export function generateGrid(limsColumnList, userRole, formValues, type = 'uploa
     });
 }
 
-function fillColumns(columns, limsColumnList, formValues = {}, picklists, allColumns) {
-    return new Promise((resolve, reject) => {
-        let requiredColumns = [];
-        limsColumnList.map((item) => {
+function fillColumns(columns: any, limsColumnList: any, formValues: any = {}, picklists: any, allColumns: any) {
+    return new Promise<any>((resolve, reject) => {
+        let requiredColumns: any[] = [];
+        limsColumnList.map((item: any) => {
             if (item.includes('Required')) {
                 requiredColumns.push(item[0]);
             }
         });
-        limsColumnList.forEach((element, index) => {
+        limsColumnList.forEach((element: any, index: any) => {
             let columnName = element[0];
 
             let colDef = allColumns.gridColumns[columnName];
@@ -251,9 +252,9 @@ function fillColumns(columns, limsColumnList, formValues = {}, picklists, allCol
                     const material = formValues.material;
                     
                     if (application && material && 
-                        specimenTypeMapping[application] && 
-                        specimenTypeMapping[application][material]) {
-                        colDef.source = specimenTypeMapping[application][material];
+                        (specimenTypeMapping as any)[application] && 
+                        (specimenTypeMapping as any)[application][material]) {
+                        colDef.source = (specimenTypeMapping as any)[application][material];
                     } else {
                         colDef.source = picklists[colDef.picklistName];
                     }
@@ -280,9 +281,9 @@ function fillColumns(columns, limsColumnList, formValues = {}, picklists, allCol
                         if (preservationMapping && 
                             material && 
                             nucleicAcidType && 
-                            preservationMapping[material] &&
-                            preservationMapping[material][nucleicAcidType]) { 
-                            colDef.source = preservationMapping[material][nucleicAcidType]; 
+                            (preservationMapping as any)[material] &&
+                            (preservationMapping as any)[material][nucleicAcidType]) { 
+                            colDef.source = (preservationMapping as any)[material][nucleicAcidType]; 
                         } else { 
                             colDef.source = picklists[colDef.picklistName]; 
                         }
@@ -297,10 +298,10 @@ function fillColumns(columns, limsColumnList, formValues = {}, picklists, allCol
                         sequencingReadLength &&
                         application &&
                         sequencingMapping &&
-                        sequencingMapping[application] &&
-                        sequencingMapping[application][sequencingReadLength]
+                        (sequencingMapping as any)[application] &&
+                        (sequencingMapping as any)[application][sequencingReadLength]
                     ) {
-                        colDef.source = sequencingMapping[application][sequencingReadLength];
+                        colDef.source = (sequencingMapping as any)[application][sequencingReadLength];
                     } else {
                         colDef.source = picklists[colDef.picklistName];
                     }
@@ -315,10 +316,10 @@ function fillColumns(columns, limsColumnList, formValues = {}, picklists, allCol
                         sequencingReadLength &&
                         application &&
                         coverageMapping &&
-                        coverageMapping[application] &&
-                        coverageMapping[application][sequencingReadLength]
+                        (coverageMapping as any)[application] &&
+                        (coverageMapping as any)[application][sequencingReadLength]
                     ) {
-                        colDef.source = coverageMapping[application][sequencingReadLength];
+                        colDef.source = (coverageMapping as any)[application][sequencingReadLength];
                     } else {
                         colDef.source = picklists[colDef.picklistName];
                     }
@@ -373,7 +374,7 @@ function fillColumns(columns, limsColumnList, formValues = {}, picklists, allCol
                     columns.columnFeatures.shift();
                 }
                 columns.columnHeaders = columns.columnFeatures.map(
-                    (a) => `<span class='${a.className}' title='${a.tooltip}'>${a.columnHeader}</span>`
+                    (a: any) => `<span class='${a.className}' title='${a.tooltip}'>${a.columnHeader}</span>`
                 );
                 resolve(columns);
             }
@@ -382,7 +383,7 @@ function fillColumns(columns, limsColumnList, formValues = {}, picklists, allCol
 }
 
 // if lims returned a container type is different from the container the user indicated, chose the user one
-const overwriteContainer = (userContainer, allColumns) => {
+const overwriteContainer = (userContainer: any, allColumns: any) => {
     let newContainer;
     switch (userContainer) {
         case 'Plates':
@@ -401,9 +402,9 @@ const overwriteContainer = (userContainer, allColumns) => {
 };
 
 // generate rows with same autofilled and consecutive wellPos values, only return the additional rows
-export const hideColumns = (columns, userRole) => {
-    return new Promise((resolve) => {
-        columns.columnFeatures.map((element, index) => {
+export const hideColumns = (columns: any, userRole: any) => {
+    return new Promise<any>((resolve) => {
+        columns.columnFeatures.map((element: any, index: any) => {
             if (element.hiddenFrom === userRole) {
                 columns.hiddenColumns.push(index);
             }
@@ -412,8 +413,8 @@ export const hideColumns = (columns, userRole) => {
     });
 };
 // generate rows with same autofilled and consecutive wellPos values, only return the additional rows
-export const generateAdditionalRows = (columnFeatures, formValues, prevRowNumber, newRowNumber) => {
-    return new Promise((resolve) => {
+export const generateAdditionalRows = (columnFeatures: any, formValues: any, prevRowNumber: any, newRowNumber: any) => {
+    return new Promise<any>((resolve) => {
         // making sure the formValue sample number is the most recent one
         //  important for changing the row number on paste rather than through form select
         formValues.numberOfSamples = newRowNumber;
@@ -433,12 +434,12 @@ export const generateAdditionalRows = (columnFeatures, formValues, prevRowNumber
     });
 };
 
-const fillAdditionalRows = (columns, formValues) => {
-    return new Promise((resolve) => {
+const fillAdditionalRows = (columns: any, formValues: any) => {
+    return new Promise<any>((resolve) => {
         fillData(columns, formValues).then((columns) => {
-            if (columns.columnFeatures.some((x) => x.data === 'wellPosition')) {
-                columns = setWellPos(columns).then((columns) => {
-                    resolve(columns);
+            if (columns.columnFeatures.some((x: any) => x.data === 'wellPosition')) {
+                setWellPos(columns).then((updatedColumns: any) => {
+                    resolve(updatedColumns);
                 });
             } else resolve(columns);
         });
@@ -446,13 +447,13 @@ const fillAdditionalRows = (columns, formValues) => {
 };
 
 // Lots of autofilling happening here
-const fillData = (columns, formValues) => {
-    return new Promise((resolve) => {
-        let rowData = [];
+const fillData = (columns: any, formValues: any) => {
+    return new Promise<any>((resolve) => {
+        let rowData: any[] = [];
         let { material, numberOfSamples, application, species } = formValues;
 
         for (var i = 0; i < numberOfSamples; i++) {
-            columns.columnFeatures.map((colDef) => {
+            columns.columnFeatures.map((colDef: any) => {
                 let datafieldName = colDef.data;
                 rowData[i] = { ...rowData[i], [datafieldName]: '' };
                 if (colDef.type === 'checkbox') {
@@ -492,12 +493,12 @@ const fillData = (columns, formValues) => {
                    else if (preservationMapping && 
     material && 
     formValues.nucleicAcidTypeToExtract &&
-    preservationMapping[material] && 
-    preservationMapping[material][formValues.nucleicAcidTypeToExtract] &&
-    preservationMapping[material][formValues.nucleicAcidTypeToExtract].length === 1) { 
+    (preservationMapping as any)[material] && 
+    (preservationMapping as any)[material][formValues.nucleicAcidTypeToExtract] &&
+    (preservationMapping as any)[material][formValues.nucleicAcidTypeToExtract].length === 1) { 
     rowData[i] = { 
         ...rowData[i], 
-        preservation: preservationMapping[material][formValues.nucleicAcidTypeToExtract][0] 
+        preservation: (preservationMapping as any)[material][formValues.nucleicAcidTypeToExtract][0] 
     }; 
 }
                 }
@@ -553,8 +554,8 @@ const fillData = (columns, formValues) => {
 // how many columns will have to be filled, used as end condition
 // i = counter indicating how often I stepped through A-H
 // plateColIndex = plate column
-const setWellPos = (columns) => {
-    return new Promise((resolve) => {
+const setWellPos = (columns: any) => {
+    return new Promise<any>((resolve) => {
         let rows = columns.rowData;
         let plateRows = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
         let numPlates = Math.ceil(rows.length / plateRows.length);
@@ -596,7 +597,7 @@ const setWellPos = (columns) => {
 };
 
 // patient id validation depends on user selected id type
-function choosePatientIdValidator(patientIdType, patientIdTypeSpecified, species, groupingChecked, allColumns) {
+function choosePatientIdValidator(patientIdType: any, patientIdTypeSpecified: any, species: any, groupingChecked: any, allColumns: any) {
     let formattingAdjustments = allColumns.formattingAdjustments;
 
     if (species === 'Mouse' || species === 'Mouse_GeneticallyModified') {
@@ -617,7 +618,7 @@ function choosePatientIdValidator(patientIdType, patientIdTypeSpecified, species
     }
 }
 
-export function generateSubmissionGrid(submissions, userRole, submissionType) {
+export function generateSubmissionGrid(submissions: any, userRole: any, submissionType: any) {
     return new Promise((resolve, reject) => {
         let gridColumns = submissionType === 'dmp' ? dmpColumns.submissionColumns : submitColumns.submissionColumns;
 
@@ -635,10 +636,10 @@ export function generateSubmissionGrid(submissions, userRole, submissionType) {
     });
 }
 
-export function fillSubmissionGrid(submissions, userRole, gridColumns, submissionType) {
+export function fillSubmissionGrid(submissions: any, userRole: any, gridColumns: any, submissionType: any) {
     return new Promise((resolve, reject) => {
         try {
-            let grid = { columnHeaders: [], rows: [], columnFeatures: [] };
+            let grid: { columnHeaders: any[], rows: any[], columnFeatures: any[] } = { columnHeaders: [], rows: [], columnFeatures: [] };
             grid.columnHeaders = Object.keys(gridColumns).map((a) => gridColumns[a].name);
             grid.columnFeatures = Object.values(gridColumns);
 
@@ -650,7 +651,7 @@ export function fillSubmissionGrid(submissions, userRole, gridColumns, submissio
                     return element.name !== 'Unsubmit' && element.name !== 'Review';
                 });
             }
-            let rows = [];
+            let rows: any[] = [];
             for (let i = 0; i < submissions.length; i++) {
                 let submission = submissions[i];
                 let serviceId = submission.formValues.serviceId;
@@ -719,7 +720,7 @@ export function getAvailableProjectsFromDmp() {
         const datesToFetch = getLast2MDates();
         
         // const datesToFetch = ['05-30-2021'];
-        let promises = [];
+        let promises: any[] = [];
         datesToFetch.forEach((date) => promises.push(services.getAvailableProjectsFromDmp(date)));
         Promise.all(promises)
             .then((results) => {
@@ -727,7 +728,7 @@ export function getAvailableProjectsFromDmp() {
                     let dmpTrackingIds = new Set();
                     results.forEach((idList) => {
                         if (idList && idList.content) {
-                            idList.content['TrackingId List'].forEach((id) => dmpTrackingIds.add(id));
+                            idList.content['TrackingId List'].forEach((id: any) => dmpTrackingIds.add(id));
                         }
                     });
                     resolve(dmpTrackingIds);
@@ -753,7 +754,7 @@ const getLast2MDates = () => {
 // pm can submit => if pm reviewed
 // pm can unsubmit => if user submitted
 // pm can load from DMP => if available from DMP (no additonal check for reviewed)
-export function addDmpColsToSubmissionGrid(submissions, grid, userRole) {
+export function addDmpColsToSubmissionGrid(submissions: any, grid: any, userRole: any) {
     return new Promise((resolve) => {
         let dmpGrid = grid;
         let rows = dmpGrid.rows;
@@ -763,7 +764,7 @@ export function addDmpColsToSubmissionGrid(submissions, grid, userRole) {
             let dmpTrackingId = submission.formValues.serviceId;
             let isSubmitted = submission.submitted;
 
-            const samplesApproved = submission.gridValues.filter((element) => {
+            const samplesApproved = submission.gridValues.filter((element: any) => {
                 return element.isApproved;
             });
             let isReviewed = submission.reviewed;
@@ -816,7 +817,7 @@ export function addDmpColsToSubmissionGrid(submissions, grid, userRole) {
     });
 }
 
-function parseDate(mongooseDate) {
+function parseDate(mongooseDate: any) {
     let date = new Date(mongooseDate * 1000);
     let minutes = (date.getMinutes() < 10 ? '0' : '') + date.getMinutes();
     let humanReadable = `${date.getMonth() + 1}/${date.getDate()}/${date.getFullYear()} at ${date.getHours()}:${minutes}`;
@@ -824,11 +825,11 @@ function parseDate(mongooseDate) {
 }
 
 //  Submits submission to BankedSample using bulk endpoint. Returns array of created recordIds
-export function submit(submission, user, transactionId) {
+export function submit(submission: any, user: any, transactionId: any) {
     return new Promise((resolve, reject) => {
         let serviceId = submission.formValues.serviceId;
         let naToExtract = submission.formValues.nucleicAcidTypeToExtract;
-        let recipe = reverseReadableRecipesLib[submission.formValues.application];
+        let recipe = (reverseReadableRecipesLib as any)[submission.formValues.application];
         if (submission.formValues.application.includes('_') || submission.formValues.application ==='ATAC' || submission.formValues.application === 'PEDPEG') {
             recipe = submission.formValues.application;
         }
@@ -897,13 +898,13 @@ export function submit(submission, user, transactionId) {
 
 // Generate excel from mongoose submission model.
 // Replaces keys with column names and filters noShow columns.
-export function generateSubmissionExcel(submission, role) {
+export function generateSubmissionExcel(submission: any, role: any) {
     let isUser = role === 'user';
-    let sheetData = [];
-    let sheetFormData = {};
+    let sheetData: any[] = [];
+    let sheetFormData: Record<string, any> = {};
     // replace form keys with column names and filter out noShow columns
     Object.keys(submission.formValues).map((element) => {
-        let colDef = submitColumns.formColumns[element] || '';
+        let colDef = (submitColumns.formColumns as any)[element] || '';
         let isNoShowCol = isUser && submitColumns.noShowColumns.includes(element);
         let isNoShowEmptyCol = isUser && submitColumns.noShowEmptyColumns.includes(element) && submission.formValues[element] === '';
         if (!isNoShowCol && !isNoShowEmptyCol) {
@@ -912,17 +913,17 @@ export function generateSubmissionExcel(submission, role) {
         }
     });
 
-    submission.gridValues.map((element, index) => {
+    submission.gridValues.map((element: any, index: any) => {
         let gridRow = submission.gridValues[index];
-        let sheetGridRow = [];
+        let sheetGridRow: Record<string, any> = {};
         Object.keys(gridRow).map((element) => {
             let colDef = element;
             let isNoShowCol = isUser && submitColumns.noShowColumns.includes(element);
             // find columnHeader for this element in object of objects
             if (!isNoShowCol) {
                 for (let key in submitColumns.gridColumns) {
-                    if (submitColumns.gridColumns[key].data === element) {
-                        colDef = submitColumns.gridColumns[key].columnHeader;
+                    if ((submitColumns.gridColumns as any)[key].data === element) {
+                        colDef = (submitColumns.gridColumns as any)[key].columnHeader;
                         break;
                     }
                 }
@@ -934,18 +935,18 @@ export function generateSubmissionExcel(submission, role) {
     return sheetData;
 }
 
-export function generateGridExcel(grid, role, type = 'submit') {
-    let allColumns = submitColumns;
+export function generateGridExcel(grid: any, role: any, type = 'submit') {
+    let allColumns: any = submitColumns;
     if (type == 'dmp') {
         allColumns = dmpColumns;
     }
     let isUser = role === 'user';
-    let sheetData = [];
-    let sheetFormData = {};
+    let sheetData: any[] = [];
+    let sheetFormData: Record<string, any> = {};
 
-    grid.map((element, index) => {
+    grid.map((element: any, index: any) => {
         let gridRow = grid[index];
-        let sheetGridRow = [];
+        let sheetGridRow: Record<string, any> = {};
         Object.keys(gridRow).map((element) => {
             let colDef = element;
             let isNoShowCol = isUser && allColumns.noShowColumns.includes(element);
@@ -967,20 +968,20 @@ export function generateGridExcel(grid, role, type = 'submit') {
 
 // PROMOTE
 
-export function generatePromoteGrid(limsColumnOrdering) {
-    return new Promise((resolve) => {
-        let grid = {
+export function generatePromoteGrid(limsColumnOrdering: any) {
+    return new Promise<any>((resolve) => {
+        let grid: { columnFeatures: any[], columnHeaders: any[], rowData: Record<string, any>[] } = {
             columnFeatures: [],
             columnHeaders: [],
             rowData: [{}],
         };
         // lims returns these columns as ["Integer:String","Integer:String",...]
-        limsColumnOrdering.map((element) => {
-            let promoteColFeature = {};
+        limsColumnOrdering.map((element: any) => {
+            let promoteColFeature: any = {};
             let columnName = element.split(':')[1];
             // If we recognize the column, attach the feature and add it to the list used for picklist generation
             if (columnName === 'Index') {
-                promoteColFeature = Object.assign({}, submitColumns.gridColumns[columnName]);
+                promoteColFeature = Object.assign({}, (submitColumns.gridColumns as any)[columnName]);
                 promoteColFeature.data = 'barcodeId';
             }
             // if (columnName === 'Reads Requested/Coverage') {
@@ -988,7 +989,7 @@ export function generatePromoteGrid(limsColumnOrdering) {
             //     promoteColFeature.data = 'readSummary';
             // } 
             else if (columnName in submitColumns.gridColumns) {
-                promoteColFeature = Object.assign({}, submitColumns.gridColumns[columnName]);
+                promoteColFeature = Object.assign({}, (submitColumns.gridColumns as any)[columnName]);
             } else {
                 logger.info(`${columnName} not found`);
                 promoteColFeature = {
@@ -1012,15 +1013,15 @@ export function generatePromoteGrid(limsColumnOrdering) {
         resolve(grid);
     });
 }
-function camelize(str) {
+function camelize(str: any) {
     return str
-        .replace(/(?:^\w|[A-Z]|\b\w)/g, function (word, index) {
+        .replace(/(?:^\w|[A-Z]|\b\w)/g, function (word: any, index: any) {
             return index === 0 ? word.toLowerCase() : word.toUpperCase();
         })
         .replace(/\s+/g, '');
 }
 
-export function loadBankedSamples(queryType, query) {
+export function loadBankedSamples(queryType: any, query: any) {
     return new Promise((resolve, reject) => {
         services
             .loadBankedSamples(queryType, query)
@@ -1032,7 +1033,7 @@ export function loadBankedSamples(queryType, query) {
     });
 }
 
-export function promote(transactionId, requestId, projectId, serviceId, materials, bankedSampleIds, user, dryrun) {
+export function promote(transactionId: any, requestId: any, projectId: any, serviceId: any, materials: any, bankedSampleIds: any, user: any, dryrun: any) {
     return new Promise((resolve, reject) => {
         // remove cohort when promoting
         let formattedServiceId = serviceId;
@@ -1066,28 +1067,31 @@ export function promote(transactionId, requestId, projectId, serviceId, material
 
 //  DMP
 // DMP Patient IDs needs to be verified and anonymized
-export function handleDmpId(dmpId) {
-    return new Promise((resolve, reject) => {
+export function handleDmpId(dmpId: string) {
+    return new Promise<any>((resolve, reject) => {
         let result = {
             patientId: dmpId,
             cmoPatientId: '',
         };
 
+        const sql = 'SELECT pt_mrn, cmo_id, dmp_id FROM crdb_cmo_loj_dmp_map WHERE dmp_id = :bv1';
+
         crdbServices
-            .verifyDmpId(dmpId)
-            .then((response) => {
-                if (!response.CMO_ID) {
+            .verifyDmpId(sql, [dmpId])
+            .then((response: any) => {
+                const first = Array.isArray(response) ? response[0] : response;
+                if (!first || !first.crdbOutput) {
                     reject(`Could not verify ID ${dmpId}. If possible, enter MRN for this patient instead.`);
+                    return;
                 }
-                result.cmoPatientId = response.CMO_ID;
+                result.cmoPatientId = first.crdbOutput;
                 resolve(result);
             })
-
             .catch((reasons) => reject(reasons));
     });
 }
 
-export function getDmpColumns(material, application) {
+export function getDmpColumns(material: any, application: any) {
     return new Promise((resolve, reject) => {
         const combination = `${material}+${application}`;
         if (dmpColumns.invalidCombinations.includes(combination)) {
@@ -1099,7 +1103,7 @@ export function getDmpColumns(material, application) {
             }
             reject(`We do not accept '${material}' for '${application}'.`);
         }
-        const columns = dmpColumns.dmpIntakeForms[combination];
+        const columns = (dmpColumns.dmpIntakeForms as any)[combination];
         if (columns) {
             resolve(columns);
         } else {
@@ -1108,7 +1112,7 @@ export function getDmpColumns(material, application) {
     });
 }
 
-export function cleanDMPFormValues(formValues) {
+export function cleanDMPFormValues(formValues: any) {
     let cleanedFormValues = Object.assign({}, formValues);
     if (formValues.material === 'DNA (Molecular Accession Number only)' || formValues.material === 'DNA (DMP Sample ID only)' || formValues.material === 'DNA') {
         cleanedFormValues.material = 'DNA';
@@ -1118,7 +1122,7 @@ export function cleanDMPFormValues(formValues) {
     return cleanedFormValues;
 }
 
-export function publishDmpData(submissions, dmpRequestId) {
+export function publishDmpData(submissions: any, dmpRequestId: any) {
     // cmorequests will be array of objects with each objects being on submission with an array of samples
     return new Promise((resolve, reject) => {
         let dmpData = {
@@ -1134,20 +1138,20 @@ export function publishDmpData(submissions, dmpRequestId) {
     });
 }
 
-export function filterForApprovedSamples(dmpData, submissions) {
-    return new Promise((resolve, reject) => {
+export function filterForApprovedSamples(dmpData: any, submissions: any) {
+    return new Promise<any>((resolve, reject) => {
         var filteredDmpData = dmpData;
         //  only add samples that were approved
         // let filteredSubmissions = Object.assign({}, submissions);
         let requests = submissions;
         // for each request, get rid of unapproved samples
-        requests.forEach(function (request, index) {
-            let filteredRequest = {};
+        requests.forEach(function (request: any, index: any) {
+            let filteredRequest: any = {};
             let material = getDmpSpecimenType(request.formValues.material);
             let igoId = request._id;
 
             const approvedSamples = getApprovedSamples(request);
-            approvedSamples.forEach(function (sample) {
+            approvedSamples.forEach(function (sample: any) {
                 sample.recordStatus = 'new';
                 sample.specimenType = material;
                 delete sample.molecularPathologyAccessionNumber;
@@ -1168,18 +1172,18 @@ export function filterForApprovedSamples(dmpData, submissions) {
     });
 }
 
-function getApprovedSamples(submission) {
+function getApprovedSamples(submission: any) {
     const samples = submission.gridValues;
-    return samples.filter((sample) => sample.isApproved);
+    return samples.filter((sample: any) => sample.isApproved);
 }
 
-export function parseDmpOutput(dmpOutput, submission) {
+export function parseDmpOutput(dmpOutput: any, submission: any) {
     return new Promise((resolve, reject) => {
         let dmpSamples = dmpOutput.content['CMO Sample Request Details'];
         let numReturnedSamples = Object.keys(dmpSamples).length;
         let numOriginalSamples = submission.gridValues.length;
-        let droppedSamples = [];
-        let depletedSamples = [];
+        let droppedSamples: any[] = [];
+        let depletedSamples: any[] = [];
         let promises = [];
         let username = submission.username;
 
@@ -1199,9 +1203,9 @@ export function parseDmpOutput(dmpOutput, submission) {
         }
 
         // ALWAYS check for depleted samples first
-        let dmpInvestigatorIds = [];
+        let dmpInvestigatorIds: any[] = [];
         Object.entries(dmpSamples).forEach(entry => {
-            const [key, value] = entry;
+            const [key, value] = entry as [string, any];
             dmpInvestigatorIds.push(key);
 
             if (!value['Volume (ul)'] || value['Volume (ul)'] === '0.00') {
@@ -1215,7 +1219,7 @@ export function parseDmpOutput(dmpOutput, submission) {
 
         // get sample info for dropped samples only when samples are missing
         if (numReturnedSamples < numOriginalSamples) {
-            submission.gridValues.forEach((sample) => {
+            submission.gridValues.forEach((sample: any) => {
                 const investigatorId = sample.userId;
                 if (!dmpInvestigatorIds.includes(investigatorId)) {
                     const originalSampleInfo = {
@@ -1289,8 +1293,8 @@ export function parseDmpOutput(dmpOutput, submission) {
 // Method to translate DMP sequence to IGO Index ID.
 // Match the dual index sequence submitted by DMP with 'DUAL_IDT_LIB' dual barcode sequences at IGO.
 // If match is found return IGO dual index ID.
-function getDualIndex(dualSequence, indexEntries){
-    let match = indexEntries.find(entry => entry[0].includes("DUAL_IDT_LIB_") && entry[1]===dualSequence);
+function getDualIndex(dualSequence: any, indexEntries: any){
+    let match = indexEntries.find((entry: any) => entry[0].includes("DUAL_IDT_LIB_") && entry[1]===dualSequence);
   	return match ? match[0] : "";
 }
 
@@ -1325,9 +1329,9 @@ function getDualIndex(dualSequence, indexEntries){
 // RequestedReads = Added By PM
 // ServiceId = Added By PM
 // TODO Refactor: Only do CRDB if PatientID needed in IGO. Same with ONCO.
-function translateDmpToBankedSample(dmpSamples, submission, oncoResult, indexResult) {
-    let igoSamples = [];
-    let translationIssues = [];
+function translateDmpToBankedSample(dmpSamples: any, submission: any, oncoResult: any, indexResult: any) {
+    let igoSamples: any[] = [];
+    let translationIssues: any[] = [];
     const hasIndex = submission.formValues.material.includes('Library');
 
     Object.keys(dmpSamples).forEach((element, index) => {
@@ -1378,7 +1382,7 @@ function translateDmpToBankedSample(dmpSamples, submission, oncoResult, indexRes
         if (oncoMatch.status !== '') rowIssues.push(oncoMatch.status);
         igoTumorType = oncoMatch.tumorType;
 
-        let igoSample = {
+        let igoSample: any = {
             vol: dmpSample['Volume (ul)'],
             concentration: dmpSample['Concentration (ng/ul)'],
             wellPosition: rowIssues.some((el) => el.includes('Well Pos')) ? `Invalid: ${igoWellPosition}` : igoWellPosition,
@@ -1431,7 +1435,7 @@ function translateDmpToBankedSample(dmpSamples, submission, oncoResult, indexRes
             };
         }
         // ADD ORIGINAL SAMPLE VALUES
-        const originalSample = submission.gridValues.find((element) => element.userId === dmpInvestigatorSampleId);
+        const originalSample = submission.gridValues.find((element: any) => element.userId === dmpInvestigatorSampleId);
 
         if (!originalSample) {
             rowIssues.push(
@@ -1461,7 +1465,7 @@ function translateDmpToBankedSample(dmpSamples, submission, oncoResult, indexRes
 * A1 < B1, A2 > B1 => compare numbers/cols first, then letters/rows
 * Eg. If 3 < 4 already sorted. if 4 > 3, compare letters to sort
 */
-function compareByWellPosition(a, b) {
+function compareByWellPosition(a: any, b: any) {
     let aRow = a.wellPosition[0];
     let aColumn = parseInt(a.wellPosition.slice(1));
     let bRow = b.wellPosition[0];
@@ -1490,7 +1494,7 @@ function compareByWellPosition(a, b) {
 * @param {array} oncoResult
 * @return {object} {tumorType: string, status: string}
 */
-function findOncoMatch(tumorType, sampleClass, oncoResult) {
+function findOncoMatch(tumorType: any, sampleClass: any, oncoResult: any) {
     let tumorTypeToMatch = tumorType.split(':')[1];
     if (tumorType.split(':')[0] === 'N/A') {
         return { status: '', tumorType: 'Normal' };
@@ -1498,7 +1502,7 @@ function findOncoMatch(tumorType, sampleClass, oncoResult) {
     // if (tumorType.split(':')[0] === 'other' || tumorType.split(':')[0] === 'Other') {
     //     return { status: '', tumorType: 'Normal' };
     // }
-    var match = oncoResult.find((a) => a.includes(tumorTypeToMatch));
+    var match = oncoResult.find((a: any) => a.includes(tumorTypeToMatch));
     if (match) {
         let tumorId = match.split(': ')[1];
 
@@ -1514,7 +1518,7 @@ function findOncoMatch(tumorType, sampleClass, oncoResult) {
 // CMO IDs need to be sent to the CRDB without the C- that users enter.
 // MRNs need to be redacted and return sex information as well as the patient ID
 // DMP IDs only return a value if they were found in the CRDB. If they aren't, a message must be shown to the user recommending they enter a MRN instead.
-export function handlePatientIds(ids, username) {
+export function handlePatientIds(ids: any, username: any) {
     return new Promise((resolve, reject) => {
         let patientIdPromises = [];
         const idsWithCrdbInputId = addCrdbInputId(ids, username);
@@ -1522,7 +1526,7 @@ export function handlePatientIds(ids, username) {
 
         // add crdb queries for each type of id, add empty promises if id type is not present on request so that Promise.all has reliable return value and order of dmp, cmo and standard ids
         if (!_.isEmpty(idsByType.standardPatientIds)) {
-            let ids = [];
+            let ids: any[] = [];
             idsByType.standardPatientIds.forEach((element) => ids.push(element.crdbInputId));
             patientIdPromises.push(crdbServices.getCrdbIds(ids));
             countIdRequests('STANDARD ID', username);
@@ -1543,14 +1547,14 @@ export function handlePatientIds(ids, username) {
                 let crdbResultIds = result.flat();
                 let deIdentifiedIds = JSON.parse(JSON.stringify(idsWithCrdbInputId));
 
-                deIdentifiedIds.forEach((idElement) => {
+                deIdentifiedIds.forEach((idElement: any) => {
                     //  Patient ID originally entered by User
                     let userInputId = idElement.patientId;
                     // Patient ID sent to CRDB
                     let crdbInputId = idElement.crdbInputId;
                     // Match CRDB Result values to its original ID
-                    let resultIdMatch = crdbResultIds.find(
-                        (resultIdElement) =>
+                    let resultIdMatch: any = crdbResultIds.find(
+                        (resultIdElement: any) =>
                             resultIdElement.crdbOutput === crdbInputId ||
                             resultIdElement.dmpId === crdbInputId ||
                             resultIdElement.mrn === crdbInputId
@@ -1575,7 +1579,7 @@ export function handlePatientIds(ids, username) {
                             idElement.normalizedPatientId = idElement.crdbInputId.toUpperCase();
                         }
 
-                        if ('sex' in resultIdMatch) idElement.sex = resultIdMatch.sex;
+                        if (resultIdMatch && typeof resultIdMatch === 'object' && 'sex' in resultIdMatch) idElement.sex = resultIdMatch.sex;
                     } else {
                         if (idElement.idType === 'MRN') idElement.message = 'MRN(s) could not be de-identified or verified.';
                         else idElement.message = `${idElement.idType} ${userInputId} could not be de-identified or verified. `;
@@ -1596,7 +1600,7 @@ export function handlePatientIds(ids, username) {
 
 // to import submissions, export json from table (using mysqlworkbench, for example)
 // change first line to export const submissions = [...]
-export function translateSqlSubmissions(sqlSubmissions) {
+export function translateSqlSubmissions(sqlSubmissions: any) {
     let parsedSubmissions = [];
     for (let i = 0; i < sqlSubmissions.length; i++) {
         const submission = sqlSubmissions[i];
@@ -1662,7 +1666,7 @@ export function getTransactionIdForMongo() {
     return transactionId;
 }
 
-function getDmpSpecimenType(material) {
+function getDmpSpecimenType(material: any) {
     let dmpMaterial = 'unknown';
     if (material === 'DNA/cDNA Library') dmpMaterial = 'Library';
     if (material === 'DNA') dmpMaterial = 'gDNA';
@@ -1671,7 +1675,7 @@ function getDmpSpecimenType(material) {
 function last7Days() {
     return '0123456'.split('').map(function (n) {
         var d = new Date();
-        d.setDate(d.getDate() - n);
+        d.setDate(d.getDate() - Number(n));
 
         return (function (day, month, year) {
             return [day < 10 ? '0' + day : day, month < 10 ? '0' + month : month, year].join('-');
@@ -1679,12 +1683,12 @@ function last7Days() {
     });
 }
 
-function generateCrdbDbStatement(patientIds, table) {
-    let bindPlaceholders = [];
-    let bindValues = [];
+function generateCrdbDbStatement(patientIds: any, table: any) {
+    let bindPlaceholders: any[] = [];
+    let bindValues: any[] = [];
 
     let i = 0;
-    patientIds.forEach((element) => {
+    patientIds.forEach((element: any) => {
         if (!bindValues.includes(element.crdbInputId)) {
             bindPlaceholders.push(`:bv${i + 1}`);
             bindValues.push(element.crdbInputId);
@@ -1693,13 +1697,13 @@ function generateCrdbDbStatement(patientIds, table) {
     });
 
     // Trusting NODE OraclDB bind to sanitize
-    let query = `SELECT pt_mrn, cmo_id, dmp_id FROM crdb_cmo_loj_dmp_map WHERE ${table} IN (${bindPlaceholders})`;
+    let query: any = `SELECT pt_mrn, cmo_id, dmp_id FROM crdb_cmo_loj_dmp_map WHERE ${table} IN (${bindPlaceholders})`;
     return { query, bindValues };
 }
 
-function addCrdbInputId(ids, username) {
-    let result = [];
-    ids.forEach((idElement) => {
+function addCrdbInputId(ids: any, username: any) {
+    let result: any[] = [];
+    ids.forEach((idElement: any) => {
         let idType = idElement.idType;
         let patientId = idElement.patientId;
         switch (idType) {
@@ -1720,11 +1724,11 @@ function addCrdbInputId(ids, username) {
     return result;
 }
 
-function sortPatientIdsByType(ids, username) {
-    let standardPatientIds = [];
-    let dmpPatientIds = [];
-    let cmoPatientIds = [];
-    ids.forEach((idElement) => {
+function sortPatientIdsByType(ids: any, username: any) {
+    let standardPatientIds: any[] = [];
+    let dmpPatientIds: any[] = [];
+    let cmoPatientIds: any[] = [];
+    ids.forEach((idElement: any) => {
         let idType = idElement.idType;
         switch (idType) {
             case 'MRN':
@@ -1744,13 +1748,13 @@ function sortPatientIdsByType(ids, username) {
     return { standardPatientIds, dmpPatientIds, cmoPatientIds };
 }
 
-export const toCamel = (s) => {
-    return s.replace(/([-_][a-z])/gi, ($1) => {
+export const toCamel = (s: any) => {
+    return s.replace(/([-_][a-z])/gi, ($1: any) => {
         return $1.toUpperCase().replace('-', '').replace('_', '');
     });
 };
 
-const countIdRequests = (id, username) => {
+const countIdRequests = (id: any, username: any) => {
     fs.appendFile('idTypeCounter.txt', `${id}, ${username}, ${new Date().toLocaleDateString()}\r\n`, function (err) {
         if (err) logger.error(err);
     });

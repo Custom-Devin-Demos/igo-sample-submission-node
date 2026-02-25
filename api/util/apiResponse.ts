@@ -1,8 +1,8 @@
-const { loggers } = require('winston');
+import { loggers } from 'winston';
 
 const logger = loggers.get('logger');
 
-exports.successResponse = function (res, msg) {
+export function successResponse(res: any, msg: string) {
     var data = {
         status: 1,
         message: msg,
@@ -11,7 +11,7 @@ exports.successResponse = function (res, msg) {
     res.status(200).json(data);
 };
 
-exports.successResponseWithData = function (res, msg, data) {
+export function successResponseWithData(res: any, msg: string, data: any) {
     let user = res.user || {};
     var resData = {
         status: 1,
@@ -24,7 +24,7 @@ exports.successResponseWithData = function (res, msg, data) {
     res.status(200).json(resData);
 };
 
-exports.errorResponse = function (res, msg) {
+export function errorResponse(res: any, msg: string) {
     var data = {
         status: 0,
         message: 'Warning: ' + msg,
@@ -35,7 +35,7 @@ exports.errorResponse = function (res, msg) {
     res.status(500).json(data);
 };
 
-exports.notFoundResponse = function (res, msg) {
+export function notFoundResponse(res: any, msg: string) {
     var data = {
         status: 0,
         message: msg,
@@ -45,7 +45,7 @@ exports.notFoundResponse = function (res, msg) {
     res.status(404).json(data);
 };
 
-exports.validationErrorWithData = function (res, msg, data) {
+export function validationErrorWithData(res: any, msg: string, data: any) {
     var resData = {
         status: 0,
         message: msg,
@@ -55,7 +55,7 @@ exports.validationErrorWithData = function (res, msg, data) {
     res.status(400).json(resData);
 };
 
-exports.unauthorizedResponse = function (res, msg) {
+export function unauthorizedResponse(res: any, msg: string) {
     var data = {
         status: 0,
         message: msg,

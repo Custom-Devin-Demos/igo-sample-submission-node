@@ -1,10 +1,12 @@
 // https://medium.com/@danielsternlicht/caching-like-a-boss-in-nodejs-9bccbbc71b9b
-var _ = require('lodash');
+import _ from 'lodash';
 import NodeCache from 'node-cache';
-const { logger } = require('../util/winston');
+import { logger } from '../util/winston';
 
 class Cache {
-    constructor(ttlSeconds) {
+    private cache: NodeCache;
+
+    constructor(ttlSeconds: number) {
         this.cache = new NodeCache({
             stdTTL: ttlSeconds,
             checkperiod: ttlSeconds * 0.2,
@@ -12,7 +14,7 @@ class Cache {
         });
     }
 
-    get(key, storeFunction) {
+    get(key: string, storeFunction: () => Promise<any>) {
         const value = this.cache.get(key);
         if (value) {
             logger.info('retrieved from cache: ' + key);
@@ -30,11 +32,11 @@ class Cache {
         });
     }
 
-    del(keys) {
+    del(keys: string | string[]) {
         this.cache.del(keys);
     }
 
-    delStartWith(startStr = '') {
+    delStartWith(startStr: string = '') {
         if (!startStr) {
             return;
         }
