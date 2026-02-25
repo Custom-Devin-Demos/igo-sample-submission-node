@@ -1,4 +1,4 @@
-var mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 // createdAt and updatedAt respond to loginFirst and loginLatest
 var UserSchema = new mongoose.Schema(
@@ -20,4 +20,4 @@ var UserSchema = new mongoose.Schema(
 //         return this.firstName + " " + this.lastName;
 //     });
 
-module.exports = mongoose.model('User', UserSchema);
+export default mongoose.model('User', UserSchema);

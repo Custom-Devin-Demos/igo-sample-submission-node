@@ -1,25 +1,26 @@
-const apiResponse = require('../util/apiResponse');
-const { body, query, validationResult } = require('express-validator');
-const util = require('../util/helpers');
-const services = require('../services/services');
-const mailer = require('../util/mailer');
-const { authenticate } = require('../middlewares/jwt');
-var _ = require('lodash');
+import * as apiResponse from '../util/apiResponse';
+import { body, query, validationResult } from 'express-validator';
+import * as util from '../util/helpers';
+import * as services from '../services/services';
+import * as crdbServices from '../services/crdbServices';
+import * as mailer from '../util/mailer';
+import { authenticate } from '../middlewares/jwt';
+import _ from 'lodash';
 import CacheService from '../util/cache';
 const ttl = 60 * 60 * 1; // cache for 1 Hour
 const cache = new CacheService(ttl); // Create a new cache service instance
-const DmpSubmissionModel = require('../models/DmpSubmissionModel');
-const SubmissionModel = require('../models/SubmissionModel');
-const mongoose = require('mongoose');
+import DmpSubmissionModel from '../models/DmpSubmissionModel';
+import SubmissionModel from '../models/SubmissionModel';
+import mongoose from 'mongoose';
 const ObjectId = mongoose.Types.ObjectId;
 /**
  * Initial State, returns header values for submission form.
  *
  * @returns {Object}
  */
-exports.headerValues = [
+export const headerValues = [
     authenticate,
-    function (req, res) {
+    function (req: any, res: any) {
         const materialPicklist = 'DmpMaterials';
         const applicationsPicklist = 'DmpApplications';
         const customCapturesPicklist = 'Bait+Selection+Choices';
@@ -47,10 +48,10 @@ exports.headerValues = [
     },
 ];
 
-exports.picklist = [
+export const picklist = [
     authenticate,
     query('picklist').isLength({ min: 1 }).trim().withMessage('Picklist must be specified.'),
-    function (req, res) {
+    function (req: any, res: any) {
         try {
             const errors = validationResult(req);
             if (!errors.isEmpty()) {
@@ -71,17 +72,17 @@ exports.picklist = [
                     });
             }
         } catch (err) {
-            return apiResponse.errorResponse(res, err);
+            return apiResponse.errorResponse(res, String(err));
         }
     },
 ];
 
-exports.grid = [
+export const grid = [
     authenticate,
     body('application').isLength({ min: 1 }).trim().withMessage('Application must be present.'),
     body('material').isLength({ min: 1 }).trim().withMessage('Material must be present.'),
     body('numberOfSamples').isLength({ min: 1 }).trim().withMessage('NumberOfSamples must be present.'),
-    function (req, res) {
+    function (req: any, res: any) {
         const errors = validationResult(req);
         if (!errors.isEmpty()) {
             return apiResponse.validationErrorWithData(res, 'Validation error.', errors.array());
@@ -95,7 +96,7 @@ exports.grid = [
             // check for duplicate service IDs
             let serviceIdCheckPromise = DmpSubmissionModel.countDocuments({"formValues.serviceId": serviceId}).exec();
             serviceIdCheckPromise
-                .then((count) => {
+                .then((count: any) => {
                     if (count && count > 0 && !isGeneratingGridFromEdit) {
                         return apiResponse.errorResponse(res, `Submission could not be created. A request with the iLabs Service ID ${serviceId} already exists.`);
                     }
@@ -103,7 +104,7 @@ exports.grid = [
                     let columnsPromise = cache.get(`${material}-${application}-Columns`, () => util.getDmpColumns(material, application));
                     columnsPromise
                         .then((results) => {
-                            if (!results || results.some((x) => x.length === 0)) {
+                            if (!results || results.some((x: any) => x.length === 0)) {
                                 return apiResponse.errorResponse(res, `Could not retrieve grid for '${material}' and '${application}'.`);
                             }
                             let columnsResult = results;
@@ -122,17 +123,17 @@ exports.grid = [
                             return apiResponse.errorResponse(res, reasons);
                         });
                 })
-                .catch((reasons) => {
+                .catch((reasons: any) => {
                     return apiResponse.errorResponse(res, reasons);
                 });
         }
     },
 ];
 
-exports.crdbId = [
+export const crdbId = [
     authenticate,
     body('patientId').isLength({ min: 1 }).trim().withMessage('patientId must be specified.'),
-    function (req, res) {
+    function (req: any, res: any) {
         try {
             const errors = validationResult(req);
             if (!errors.isEmpty()) {
@@ -140,14 +141,11 @@ exports.crdbId = [
             } else {
                 // remove leading and trailing whitespaces just in case
                 let patientId = req.body.patientId.replace(/^\s+|\s+$/g, '');
-                let patientIdPromise = services.getCrdbId(patientId);
+                let patientIdPromise = crdbServices.getCrdbId(patientId);
 
                 Promise.all([patientIdPromise])
-                    .catch(function (err) {
-                        return apiResponse.errorResponse(res, err);
-                    })
-                    .then((results) => {
-                        if (results.some((x) => x.length === 0)) {
+                    .then((results: any[]) => {
+                        if (results.some((x: any) => !x || (x as any).length === 0)) {
                             return apiResponse.errorResponse(res, 'Could not anonymize ID.');
                         }
                         let [patientIdResult] = results;
@@ -155,21 +153,24 @@ exports.crdbId = [
                             ...patientIdResult,
                         };
                         return apiResponse.successResponseWithData(res, 'Operation success', responseObject);
+                    })
+                    .catch(function (err) {
+                        return apiResponse.errorResponse(res, err);
                     });
             }
         } catch (err) {
-            return apiResponse.errorResponse(res, err);
+            return apiResponse.errorResponse(res, String(err));
         }
     },
 ];
 
-exports.additionalRows = [
+export const additionalRows = [
     authenticate,
     body('formValues').isJSON().isLength({ min: 1 }).trim().withMessage('formValues must be JSON.'),
     body('columnFeatures').isJSON().isLength({ min: 1 }).trim().withMessage('columnFeatures must be JSON.'),
     body('prevRowNumber').isInt().isLength({ min: 1 }).trim().withMessage('prevRowNumber must be int.'),
     body('newRowNumber').isInt().isLength({ min: 1 }).trim().withMessage('newRowNumber must be int.'),
-    function (req, res) {
+    function (req: any, res: any) {
         try {
             const errors = validationResult(req);
             if (!errors.isEmpty()) {
@@ -182,7 +183,7 @@ exports.additionalRows = [
 
                 let rowPromise = util.generateAdditionalRows(columnFeatures, formValues, prevRowNumber, newRowNumber);
 
-                Promise.all([rowPromise]).then((results) => {
+                Promise.all([rowPromise]).then((results: any[]) => {
                     if (results.some((x) => x.length === 0)) {
                         return apiResponse.errorResponse(res, 'Could not retrieve autofilled row.');
                     }
@@ -194,17 +195,17 @@ exports.additionalRows = [
                 });
             }
         } catch (err) {
-            return apiResponse.errorResponse(res, err);
+            return apiResponse.errorResponse(res, String(err));
         }
     },
 ];
 
-exports.export = [
+export const exportDmp = [
     authenticate,
     body('grid').isJSON().isLength({ min: 1 }).trim().withMessage('grid must be JSON.'),
     body('application').isLength({ min: 1 }).trim().withMessage('Application must be present.'),
     body('material').isLength({ min: 1 }).trim().withMessage('Material must be present.'),
-    function (req, res) {
+    function (req: any, res: any) {
         const errors = validationResult(req);
         if (!errors.isEmpty()) {
             return apiResponse.validationErrorWithData(res, 'Validation error.', errors.array());
@@ -226,14 +227,14 @@ exports.export = [
  *
  * @returns {Object}
  */
-exports.submit = [
+export const submit = [
     authenticate,
     body('id').optional().isMongoId().withMessage('id must be valid MongoDB ID.'),
     body('transactionId').isInt().withMessage('id must be Int.'),
     body('reviewed').isBoolean().withMessage('reviewed must be Boolean.'),
     body('formValues').isJSON().isLength({ min: 1 }).trim().withMessage('formValues must be JSON.'),
     body('gridValues').isJSON().isLength({ min: 1 }).trim().withMessage('gridValues must be JSON.'),
-    function (req, res) {
+    function (req: any, res: any) {
         const errors = validationResult(req);
         if (!errors.isEmpty()) {
             return apiResponse.validationErrorWithData(res, 'Validation error.', errors.array());
@@ -245,7 +246,7 @@ exports.submit = [
         let id = req.body.id || undefined;
         let samplesApproved = [];
         if (reviewed) {
-            samplesApproved = gridValues.filter((element) => {
+            samplesApproved = gridValues.filter((element: any) => {
                 return element.isApproved;
             });
         }
@@ -254,7 +255,7 @@ exports.submit = [
             return apiResponse.errorResponse(res, 'iLabs Service ID is required. Please enter your six digit iLabs Service ID in the form above.');
         }
 
-        let findOrCreateSubPromise = DmpSubmissionModel.findOrCreateSub(id, res.user.username);
+        let findOrCreateSubPromise = (DmpSubmissionModel as any).findOrCreateSub(id, res.user.username);
 
         Promise.all([findOrCreateSubPromise])
             .then((results) => {
@@ -276,7 +277,7 @@ exports.submit = [
                 }
 
                 //  save pre LIMS submit so data is safe
-                submissionToSubmit.save(function (err) {
+                submissionToSubmit.save(function (err: any) {
                     if (err) {
                         let errString = '';
                         if (err.toString().includes('`serviceId` is required')) {
@@ -297,9 +298,9 @@ exports.submit = [
 // TODO time cutoff?
 // PUT cmoRequest and dmpResponse IDs in with the smaples in DMP table
 //  QUESTION DO they want dmpRequestId to be an identifier for a group of projects?
-exports.readyForDmp = [
+export const readyForDmp = [
     query('dmpRequestId').isUUID().trim().withMessage('dmpRequestId must be valid GUID.'),
-    function (req, res) {
+    function (req: any, res: any) {
         const errors = validationResult(req);
         if (!errors.isEmpty()) {
             return apiResponse.validationErrorWithData(res, 'Validation error.', errors.array());
@@ -314,7 +315,7 @@ exports.readyForDmp = [
             .find(filter)
             .sort(sort)
             .lean()
-            .exec(function (err, submissions) {
+            .exec(function (err: any, submissions: any) {
                 if (err || !submissions) {
                     return apiResponse.errorResponse(res, 'Could not retrieve submission.');
                 }
@@ -327,22 +328,23 @@ exports.readyForDmp = [
 ];
 
 // Query DMP and update submissions accordingly
-exports.updateStatus = [
-    function (req, res) {
+export const updateStatus = [
+    function (req: any, res: any) {
         let dmpPromise = util.getAvailableProjectsFromDmp();
 
         dmpPromise
-            .then((availableTrackingIds) => {
+            .then((availableTrackingIds: any) => {
                 if (!availableTrackingIds) {
                     return apiResponse.successResponse(res, 'No projects returned by the DMP.');
                 }
+                const trackingIdList = Array.from(availableTrackingIds as any);
                 // sets isAvailableAtDmp to true for any tracking IDs that are returned from the DMP - then PMs will be able to load samples from DMP and submit to IGO
                 DmpSubmissionModel.updateMany(
-                    { dmpTrackingId: { $in: [...availableTrackingIds] }, isAvailableAtDmp: false },
+                    { dmpTrackingId: { $in: trackingIdList }, isAvailableAtDmp: false },
                     { isAvailableAtDmp: true }
                 )
                     .lean()
-                    .then((writeResult) => {
+                    .then((writeResult: any) => {
                         if (writeResult.n === 0) {
                             return apiResponse.successResponse(res, 'No new projects since the last update.');
                         } else {
@@ -356,10 +358,10 @@ exports.updateStatus = [
     },
 ];
 
-exports.loadFromDmp = [
+export const loadFromDmp = [
     body('dmpTrackingId').isLength({ min: 1 }).trim().withMessage('TrackingId must be present.'),
     body('dmpSubmissionId').isMongoId().withMessage('dmpSubmissionId must be valid MongoDB ID.'),
-    function (req, res) {
+    function (req: any, res: any) {
         const errors = validationResult(req);
         if (!errors.isEmpty()) {
             return apiResponse.validationErrorWithData(res, 'Validation error.', errors.array());
@@ -382,7 +384,7 @@ exports.loadFromDmp = [
                         return apiResponse.errorResponse(res, 'Error retrieving this submission from DB.');
                     } else {
                         util.parseDmpOutput(dmpOutput, retrievedDmpSubmission)
-                            .then((result) => {
+                            .then((result: any) => {
                                 let translatedSubmission = result.parsedSubmission;
                                 let issues = result.translationIssues;
                                 let droppedSamples = result.droppedSamples;
@@ -394,7 +396,7 @@ exports.loadFromDmp = [
                                 let relatedIgoSubmission_id = retrievedDmpSubmission.relatedIgoSubmission_id || '';
                                 let username = retrievedDmpSubmission.username;
                                 console.log("Calling findOrCreateSub... relatedIgoSubmission_id = " + relatedIgoSubmission_id + " user = " + username);
-                                SubmissionModel.findOrCreateSub(relatedIgoSubmission_id, username).then((igoSubmission) => {
+                                (SubmissionModel as any).findOrCreateSub(relatedIgoSubmission_id, username).then((igoSubmission: any) => {
                                     console.log("IGO grid values" + translatedSubmission.gridValues);
                                     console.log("IGO form values" + translatedSubmission.formValues);
                                     igoSubmission.gridValues = translatedSubmission.gridValues;
@@ -403,7 +405,7 @@ exports.loadFromDmp = [
                                     
                                     isSubmitted = igoSubmission.submitted;
 
-                                    igoSubmission.save(function (err) {
+                                    igoSubmission.save(function (err: any) {
                                         if (err) {
                                             return apiResponse.errorResponse(res, `IGO Submission could not be saved. ${err}`);
                                         }
@@ -411,7 +413,7 @@ exports.loadFromDmp = [
                                         DmpSubmissionModel.findByIdAndUpdate(ObjectId(dmpSubmissionId), {
                                             relatedIgoSubmission_id: igoSubmission._id,
                                             loadedFromDmpAt: util.getTransactionIdForMongo(),
-                                        }).exec(function (err, result) {
+                                        }).exec(function (err: any, result: any) {
                                             if (err) {
                                                 console.log(err);
                                                 return apiResponse.errorResponse(res, 'Retrieved DMP submission could not be updated.');
@@ -428,7 +430,7 @@ exports.loadFromDmp = [
                                         });
                                     });
                                 })
-                                .catch((err) => {
+                                .catch((err: any) => {
                                     return apiResponse.errorResponse(res, `Error in findOrCreateSub: ${err}`);
                                 });
                             })
@@ -449,9 +451,9 @@ exports.loadFromDmp = [
 //  Shows tracking IDs OR service IDs of DMP Submissions ready for dmp pickup (have isReviewed status)
 //  shows ids of projects reviewedAt up to 60 days prior of requested timestamp
 //  date format: UNIX timestamp in seconds. 01/27/2021 @ 2:45pm (UTC) => 1596746317
-exports.trackingIdList = [
+export const trackingIdList = [
     query('date').isString().trim().withMessage('date must be present.'),
-    function (req, res) {
+    function (req: any, res: any) {
         const errors = validationResult(req);
         if (!errors.isEmpty()) {
             return apiResponse.validationErrorWithData(res, 'Validation error.', errors.array());
@@ -462,7 +464,7 @@ exports.trackingIdList = [
         // return to UNIX timestamp in seconds
         let sixtyDaysPrior = date.getTime() / 1000;
 
-        if (isNaN(date)) {
+        if (isNaN(date.getTime())) {
             return apiResponse.validationErrorWithData(res, 'Validation error.', 'Date must be unix timestamp (seconds) string.');
         }
 
@@ -474,8 +476,8 @@ exports.trackingIdList = [
                 if (_.isEmpty(submissions)) {
                     return apiResponse.errorResponse(res, 'No submissions within 60 days of this timestamp.');
                 }
-                let idList = [];
-                submissions.map((sub) => {
+                let idList: any[] = [];
+                submissions.map((sub: any) => {
                     // We can use this logic in the future when all submissions have accurate 'approval' field
                     // let subHasApprovedSamples = false;
                     // if (sub.approvals && sub.approvals > 0) {
@@ -484,7 +486,7 @@ exports.trackingIdList = [
 
                     // for backwards compatibility - old submissions don't have 'approvals' field
                     let samplesApproved = [];
-                    samplesApproved = sub.gridValues.filter((element) => {
+                    samplesApproved = sub.gridValues.filter((element: any) => {
                         return element.isApproved;
                     });
                     if (samplesApproved.length > 0) {
@@ -519,9 +521,9 @@ exports.trackingIdList = [
 // Sample Approved by CMO
 // DMP to Transfer
 // TODO: Only show samples approved for dmp transfer
-exports.igoSampleInformation = [
+export const igoSampleInformation = [
     query('trackingId').isString().trim().withMessage('trackingID must be present.'),
-    function (req, res) {
+    function (req: any, res: any) {
         const errors = validationResult(req);
         if (!errors.isEmpty()) {
             return apiResponse.validationErrorWithData(res, 'Validation error.', errors.array());
@@ -544,12 +546,12 @@ exports.igoSampleInformation = [
                 if (_.isEmpty(submission)) {
                     return apiResponse.errorResponse(res, 'No submission found for this ID.');
                 }
-                let result = {};
+                let result: Record<string, any> = {};
                 result[trackingId] = {
                     samples: [],
                 };
                 
-                submission.gridValues.forEach((sample) => {
+                submission.gridValues.forEach((sample: any) => {
                     // determine trackingId to send
                     if (sampleTrackingId === '') {
                         sampleTrackingId = sample.dmpTrackingId || '';
@@ -604,9 +606,9 @@ exports.igoSampleInformation = [
     },
 ];
 
-exports.updateOriginalCohortId = [
+export const updateOriginalCohortId = [
     query('serviceId').exists().withMessage('serviceId must be specified.'),
-    function(req, res) {
+    function(req: any, res: any) {
         const serviceId = req.query.serviceId;
         const dmpPromise = DmpSubmissionModel.findOneAndUpdate({ "formValues.serviceId": serviceId }, { "formValues.serviceId": `${serviceId}_1` }, { new: true });
         Promise.all([dmpPromise])
@@ -615,7 +617,10 @@ exports.updateOriginalCohortId = [
                 return apiResponse.successResponseWithData(res, 'Operation success', { updatedCohort });
             })
             .catch(error => {
-                return apiResponse.errorResponse(res, reasons);
+                return apiResponse.errorResponse(res, error);
             });
     }
 ];
+
+// Re-export with original name that is a reserved keyword
+export { exportDmp as export };

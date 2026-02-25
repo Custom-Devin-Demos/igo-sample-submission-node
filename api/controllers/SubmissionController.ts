@@ -1,21 +1,23 @@
-const apiResponse = require('../util/apiResponse');
-const { body, param, query, validationResult } = require('express-validator');
-const util = require('../util/helpers');
-const mailer = require('../util/mailer');
-var _ = require('lodash');
-var mongoose = require('mongoose');
+import * as apiResponse from '../util/apiResponse';
+import { body, param, query, validationResult } from 'express-validator';
+import * as util from '../util/helpers';
+import * as mailer from '../util/mailer';
+import _ from 'lodash';
+import mongoose from 'mongoose';
 var ObjectId = mongoose.Types.ObjectId;
 // const { sqlSubmissions } = require('./sqlSubmissions');
-const { logger } = require('../util/winston');
+// Note: sqlSubmissions is not available in this repo; keep undefined for runtime parity
+const sqlSubmissions: any = undefined;
+import { logger } from '../util/winston';
 
-const SubmissionModel = require('../models/SubmissionModel');
-const DmpSubmissionModel = require('../models/DmpSubmissionModel');
+import SubmissionModel from '../models/SubmissionModel';
+import DmpSubmissionModel from '../models/DmpSubmissionModel';
 
-exports.list = [
-    function (req, res) {
+export const list = [
+    function (req: any, res: any) {
         SubmissionModel.find({}, '')
             .sort({ createdAt: 'desc' })
-            .exec(function (err, submissions) {
+            .exec(function (err: any, submissions: any) {
                 if (err) {
                     logger.error('Error pulling submissions from mongoDB');
                     return apiResponse.errorResponse(res, 'Could not retrieve submissions.');
@@ -27,17 +29,17 @@ exports.list = [
     },
 ];
 
-exports.submission = [
+export const submission = [
     param('id').isMongoId().withMessage('id must be valid MongoDB ID.'),
     param('type').exists().withMessage('type must be specified.'),
-    function (req, res) {
+    function (req: any, res: any) {
         const errors = validationResult(req);
         if (!errors.isEmpty()) {
             return apiResponse.validationErrorWithData(res, 'Validation error.', errors.array());
         }
         let submissionType = req.params.type;
         let model = submissionType === 'dmp' ? DmpSubmissionModel : SubmissionModel;
-        model.findById(ObjectId(req.params.id)).exec(function (err, submission) {
+        model.findById(ObjectId(req.params.id)).exec(function (err: any, submission: any) {
             if (err || !submission) {
                 logger.error('Error finding submission. If ID was displayed to user, it should exist.');
                 return apiResponse.errorResponse(res, 'Could not retrieve submission.');
@@ -49,10 +51,10 @@ exports.submission = [
     },
 ];
 
-exports.unsubmit = [
+export const unsubmit = [
     body('id').isMongoId().withMessage('id must be valid MongoDB ID.'),
     body('type').isLength({ min: 1 }).withMessage('type must be specified.'),
-    function (req, res) {
+    function (req: any, res: any) {
         const errors = validationResult(req);
         if (!errors.isEmpty()) {
             return apiResponse.validationErrorWithData(res, 'Validation error.', errors.array());
@@ -66,7 +68,7 @@ exports.unsubmit = [
             .findByIdAndUpdate(ObjectId(req.body.id), {
                 submitted: false,
             })
-            .exec(function (err, submission) {
+            .exec(function (err: any, submission: any) {
                 if (err) {
                     logger.error('Error finding submission during unsubmit. If ID was displayed to user, it should exist.');
                     return apiResponse.errorResponse(res, 'Could not retrieve submission.');
@@ -79,9 +81,9 @@ exports.unsubmit = [
 ];
 
 // table for all todo: table for users
-exports.grid = [
+export const grid = [
     param('type').exists().withMessage('type must be specified.'),
-    function (req, res) {
+    function (req: any, res: any) {
         const errors = validationResult(req);
         console.log(res.user);
         if (!errors.isEmpty()) {
@@ -93,21 +95,21 @@ exports.grid = [
         model
             .find({}, '')
             .sort({ createdAt: 'desc' })
-            .exec(function (err, submissions) {
+            .exec(function (err: any, submissions: any) {
                 if (err) {
                     return apiResponse.errorResponse(res, 'Could not retrieve submissions.');
                 }
                 if (res.user.role === 'user') {
                     submissions = submissions.filter(
-                        (submission) =>
+                        (submission: any) =>
                             submission.username &&
                             ( submission.username.toLowerCase() === res.user.username.toLowerCase() ||
                               submission.formValues.sharedWith.includes(res.user.username) )
                     );
                 }
                 let submissionGridPromise = util.generateSubmissionGrid(submissions, 'cmo_pm', submissionType);
-                Promise.all([submissionGridPromise])
-                    .then((results) => {
+                                Promise.all([submissionGridPromise])
+                                    .then((results: any[]) => {
                         if (results.some((x) => x.length === 0)) {
                             return apiResponse.errorResponse(res, 'Could not retrieve submission grid.');
                         }
@@ -115,7 +117,7 @@ exports.grid = [
                         if (submissionType === 'dmp') {
                             console.log(res.user.role);
 
-                            util.getAvailableProjectsFromDmp().then((ids) => {
+                            util.getAvailableProjectsFromDmp().then((ids: any) => {
                                 // console.log(Array.from(ids));
 
                                 apiResponse.successResponseWithData(res, 'Operation success', {
@@ -136,10 +138,10 @@ exports.grid = [
 ];
 
 // table for all todo: table for users
-exports.since = [
+export const since = [
     param('type').isLength({ min: 1 }).withMessage('type must be specified.'),
     param('time').exists().isInt().withMessage('time limit must be specified.'),
-    function (req, res) {
+    function (req: any, res: any) {
         const errors = validationResult(req);
         if (!errors.isEmpty()) {
             return apiResponse.validationErrorWithData(res, 'Validation error.', errors.array());
@@ -151,22 +153,22 @@ exports.since = [
         model
             .find({ createdAt: { $gt: time } }, '')
             .sort({ createdAt: 'desc' })
-            .exec(function (err, submissions) {
+            .exec(function (err: any, submissions: any) {
                 if (err || _.isEmpty(submissions)) {
                     return apiResponse.errorResponse(res, 'No submissions found.');
                 }
 
                 if (res.user.role === 'user') {
                     submissions = submissions.filter(
-                        (submission) =>
+                        (submission: any) =>
                             submission.username &&
                             ( submission.username.toLowerCase() === res.user.username.toLowerCase() ||
                               submission.formValues.sharedWith.includes(res.user.username) )
                     );
                 }
                 let submissionGridPromise = util.generateSubmissionGrid(submissions, res.user.role, submissionType);
-                Promise.all([submissionGridPromise])
-                    .then((results) => {
+                                Promise.all([submissionGridPromise])
+                                    .then((results: any[]) => {
                         if (results.some((x) => x.length === 0)) {
                             return apiResponse.errorResponse(res, 'Could not retrieve submission grid.');
                         }
@@ -186,11 +188,11 @@ exports.since = [
  *
  * @returns {Object}
  */
-exports.create = [
+export const create = [
     body('formValues').isJSON().isLength({ min: 1 }).trim().withMessage('formValues must be JSON.'),
     body('gridValues').isJSON().isLength({ min: 1 }).trim().withMessage('gridValues must be JSON.'),
     body('submissionType').isString().isLength({ min: 1 }).trim().withMessage('submissionType must be specified.'),
-    function (req, res) {
+    function (req: any, res: any) {
         const errors = validationResult(req);
         if (!errors.isEmpty()) {
             return apiResponse.validationErrorWithData(res, 'Validation error.', errors.array());
@@ -198,7 +200,7 @@ exports.create = [
         let formValues = JSON.parse(req.body.formValues);
         let gridValues = JSON.parse(req.body.gridValues);
         let submissionType = req.body.submissionType;
-        let submission;
+        let submission: any;
         if (submissionType === 'dmp') {
             submission = new DmpSubmissionModel({
                 username: res.user.username,
@@ -213,9 +215,9 @@ exports.create = [
                 gridValues: gridValues,
             });
         }
-        submission.save(function (err) {
+        submission.save(function (err: any) {
             if (err) {
-                logger.error(`Error saving submission: ${error}`);
+                logger.error(`Error saving submission: ${err}`);
                 return apiResponse.errorResponse(res, 'Submission could not be saved.');
             }
             return apiResponse.successResponseWithData(res, 'Submission saved.', {
@@ -230,12 +232,12 @@ exports.create = [
  *
  * @returns {Object}
  */
-exports.update = [
+export const update = [
     body('id').isString().withMessage('id must be String.'),
     body('submissionType').isString().withMessage('submissionType must be String.'),
     body('formValues').isJSON().isLength({ min: 1 }).trim().withMessage('formValues must be JSON.'),
     body('gridValues').isJSON().isLength({ min: 1 }).trim().withMessage('gridValues must be JSON.'),
-    function (req, res) {
+    function (req: any, res: any) {
         const errors = validationResult(req);
         if (!errors.isEmpty()) {
             return apiResponse.validationErrorWithData(res, 'Validation error.', errors.array());
@@ -243,7 +245,7 @@ exports.update = [
 
         let formValues = JSON.parse(req.body.formValues);
         let gridValues = JSON.parse(req.body.gridValues);
-        let updatedSubmission = {
+        let updatedSubmission: any = {
             formValues: formValues,
             gridValues: gridValues,
         };
@@ -261,7 +263,7 @@ exports.update = [
         model
             .findByIdAndUpdate(ObjectId(id), updatedSubmission, { new: true })
             .lean()
-            .exec(function (err, submission) {
+            .exec(function (err: any, submission: any) {
                 console.log(err);
                 console.log(submission);
 
@@ -281,12 +283,12 @@ exports.update = [
  *
  * @returns {Object}
  */
-exports.submit = [
+export const submit = [
     body('id').optional().isMongoId().withMessage('id must be valid MongoDB ID.'),
     body('transactionId').isInt().withMessage('id must be Int.'),
     body('formValues').isJSON().isLength({ min: 1 }).trim().withMessage('formValues must be JSON.'),
     body('gridValues').isJSON().isLength({ min: 1 }).trim().withMessage('gridValues must be JSON.'),
-    function (req, res) {
+    function (req: any, res: any) {
         req.setTimeout(300000);
         const errors = validationResult(req);
         if (!errors.isEmpty()) {
@@ -301,7 +303,7 @@ exports.submit = [
         let gridType = req.body.type;
         let model = gridType === 'dmp' ? DmpSubmissionModel : SubmissionModel;
 
-        let findOrCreateSubPromise = model.findOrCreateSub(id, res.user.username);
+        let findOrCreateSubPromise = (model as any).findOrCreateSub(id, res.user.username);
 
         Promise.all([findOrCreateSubPromise])
             .then((results) => {
@@ -314,7 +316,7 @@ exports.submit = [
                 }
 
                 //  save pre LIMS submit so data is safe
-                submissionToSubmit.save(function (err) {
+                submissionToSubmit.save(function (err: any) {
                     if (err) {
                         console.log("Save error Details:",err);
                         logger.error("DEtailed Save Error",err);
@@ -322,9 +324,9 @@ exports.submit = [
                     }
                 });
                 let submissionPromise = util.submit(submissionToSubmit, res.user, transactionId);
-                Promise.all([submissionPromise])
+                                Promise.all([submissionPromise])
 
-                    .then((results) => {
+                                    .then((results: any[]) => {
                         if (!results || results.some((x) => x.length === 0)) {
                             return apiResponse.errorResponse(res, 'Could not submit.');
                         }
@@ -333,7 +335,7 @@ exports.submit = [
                         submissionToSubmit.submitted = true;
                         submissionToSubmit.transactionId = transactionId;
                         submissionToSubmit.submittedAt = transactionId;
-                        submissionToSubmit.save(function (err) {
+                        submissionToSubmit.save(function (err: any) {
                             if (err) {
                                 return apiResponse.errorResponse(
                                     res,
@@ -356,10 +358,10 @@ exports.submit = [
     },
 ];
 
-exports.delete = [
+export const deleteSubmission = [
     body('id').isMongoId().trim().withMessage('id must be valid MongoDB id.'),
     body('type').isLength({ min: 1 }).withMessage('type must be specified.'),
-    function (req, res) {
+    function (req: any, res: any) {
         const errors = validationResult(req);
         if (!errors.isEmpty()) {
             return apiResponse.validationErrorWithData(res, 'Validation error.', errors.array());
@@ -368,7 +370,7 @@ exports.delete = [
         let gridType = req.body.type;
 
         let model = gridType === 'dmp' ? DmpSubmissionModel : SubmissionModel;
-        model.findByIdAndDelete(ObjectId(id)).exec(function (err) {
+        model.findByIdAndDelete(ObjectId(id)).exec(function (err: any) {
             if (err) {
                 logger.error('Error deleting submission. If ID was displayed to user, it should exist.');
                 return apiResponse.errorResponse(res, 'Could not delete submission.');
@@ -378,10 +380,10 @@ exports.delete = [
     },
 ];
 
-exports.download = [
+export const download = [
     query('id').isMongoId().trim().withMessage('id must be valid MongoDB id.'),
     query('submissionType').isLength({ min: 1 }).withMessage('submissionType must be specified.'),
-    function (req, res) {
+    function (req: any, res: any) {
         const errors = validationResult(req);
         if (!errors.isEmpty()) {
             return apiResponse.validationErrorWithData(res, 'Validation error.', errors.array());
@@ -392,7 +394,7 @@ exports.download = [
         model
             .findById(ObjectId(id))
             .lean()
-            .exec(function (err, submission) {
+            .exec(function (err: any, submission: any) {
                 if (!submission || err) {
                     return apiResponse.errorResponse(res, 'Could not retrieve submission.');
                 }
@@ -406,8 +408,8 @@ exports.download = [
 ];
 
 //  used to import MySql receipts
-exports.import = [
-    function (req, res) {
+export const importSubmissions = [
+    function (req: any, res: any) {
         // let parsedSubmissions = [];
         // console.log(submissions.length);
         let parsedSubmissions = util.translateSqlSubmissions(sqlSubmissions);
@@ -416,10 +418,11 @@ exports.import = [
             if (err) console.log(err);
             console.log('Successful deletion');
         });
-        SubmissionModel.insertMany(parsedSubmissions)
-            .then((documents) => {
-                return apiResponse.successResponse(res, `${documents.length} submissions imported.`);
-            })
+                SubmissionModel.insertMany(parsedSubmissions)
+                                .then((documents: any) => {
+                                    const docsArray = documents as any[];
+                                    return apiResponse.successResponse(res, `${docsArray.length} submissions imported.`);
+                                })
             .catch((error) => {
                 console.log(error); //DEV only
 
@@ -427,3 +430,6 @@ exports.import = [
             });
     },
 ];
+
+// Re-export with original names that are reserved keywords
+export { deleteSubmission as delete, importSubmissions as import };

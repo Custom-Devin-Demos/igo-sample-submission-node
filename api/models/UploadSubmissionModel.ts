@@ -1,4 +1,4 @@
-var mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 var UploadSubmissionSchema = new mongoose.Schema({
     Application : { type: String, required:true },
@@ -9,4 +9,4 @@ var UploadSubmissionSchema = new mongoose.Schema({
     Species:{type: String, required:true}
 },{collection:'uploadsubmission'});
 
-module.exports = mongoose.model("uploadsubmission", UploadSubmissionSchema);
+export default mongoose.model("uploadsubmission", UploadSubmissionSchema);

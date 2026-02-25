@@ -1,7 +1,7 @@
-const jwtInCookie = require('jwt-in-cookie');
+import jwtInCookie from 'jwt-in-cookie';
+import * as apiResponse from '../util/apiResponse';
 
-const apiResponse = require('../util/apiResponse');
-exports.authenticate = function (req, res, next) {
+export function authenticate(req: any, res: any, next: any) {
     try {
         let user = jwtInCookie.validateJwtToken(req);
         user.role = determineRole(user);
@@ -12,7 +12,7 @@ exports.authenticate = function (req, res, next) {
     next();
 };
 
-const determineRole = (user) => {
+const determineRole = (user: any) => {
     if (user.isLabMember) {
         return 'lab_member';
     }

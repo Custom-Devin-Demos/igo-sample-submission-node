@@ -1,18 +1,18 @@
-const https = require('https');
+import https from 'https';
 import axios from 'axios';
-var _ = require('lodash');
-const { logger } = require('../util/winston');
+import _ from 'lodash';
+import { logger } from '../util/winston';
 
 const LIMS_AUTH = {
-    username: process.env.LIMS_USER,
-    password: process.env.LIMS_PASSWORD,
+    username: process.env.LIMS_USER || '',
+    password: process.env.LIMS_PASSWORD || '',
 };
 const LIMS_URL = process.env.LIMS_URL;
 const DMP_URL = process.env.DMP_URL;
 const ONCO_URL = process.env.ONCO_URL;
 
 
-const AXIOS_TIMEOUT = parseInt(process.env.AXIOS_TIMEOUT);
+const AXIOS_TIMEOUT = parseInt(process.env.AXIOS_TIMEOUT || '30000');
 
 // LIMS is authorized. Avoids certificate verification & "unable to verify the first certificate in nodejs" errors
 const agent = new https.Agent({
@@ -24,40 +24,40 @@ const axiosConfig = {
     httpsAgent: agent,
 };
 
-const info = (url) => logger.info(`Successfully retrieved response from ${url}`);
-const errorlog = (url) => logger.error(url);
+const info = (url: any) => logger.info(`Successfully retrieved response from ${url}`);
+const errorlog = (url: any) => logger.error(url);
 
-const formatData = function (resp) {
+const formatData = function (resp: any) {
     const data = resp.data || [];
     return data;
 };
-const formatBarcodes = function (resp) {
+const formatBarcodes = function (resp: any) {
     const data = resp.data || [];
-    let barcodes = {};
-    data.map((element) => {
+    let barcodes: Record<string, any> = {};
+    data.map((element: any) => {
         barcodes[element.barcodId] = element.barcodeTag;
     });
     return barcodes;
 };
 
-const formatDataMaterialsOrApps = function (resp) {
+const formatDataMaterialsOrApps = function (resp: any) {
     const data = resp.data[0] || [];
     return data;
 };
 
-const formatOncoData = function (resp) {
+const formatOncoData = function (resp: any) {
     if (_.isEmpty(resp)) {
         return [];
     } else {
-        let oncotree = [];
+        let oncotree: any[] = [];
         let values = [{}];
-        let duplicates = [];
-        resp.data.map((record) => {
+        let duplicates: any[] = [];
+        resp.data.map((record: any) => {
             let value = record.name;
             if (values.includes(value)) {
                 let unique_value = `${record.name} (${record.tissue})`;
                 if (!duplicates.includes(value)) {
-                    duplicates.append(value);
+                    duplicates.push(value);
                     oncotree.push(`${unique_value} – ID: ${record.code}`);
                 }
             } else {
@@ -66,9 +66,9 @@ const formatOncoData = function (resp) {
             }
         });
         for (let single_record in oncotree) {
-            let single_value = single_record.value;
+            let single_value: any = (oncotree[single_record] as any);
             if (duplicates.includes(single_value)) {
-                single_record.value = values[single_value];
+                (oncotree as any)[single_record] = values[single_value];
             }
         }
         oncotree = oncotree.sort();
@@ -77,7 +77,7 @@ const formatOncoData = function (resp) {
     }
 };
 
-exports.getPicklist = (listname) => {
+export const getPicklist = (listname: string) => {
     const url = `${LIMS_URL}/getPickListValues?list=${listname}`;
     logger.info(`Sending request to ${url}`);
     return axios
@@ -102,7 +102,7 @@ exports.getPicklist = (listname) => {
         });
 };
 
-exports.getBarcodes = () => {
+export const getBarcodes = () => {
     const url = `${LIMS_URL}/getBarcodeList?user=${process.env.API_USER}`;
     logger.info(`Sending request to ${url}`);
     return axios
@@ -123,7 +123,7 @@ exports.getBarcodes = () => {
         });
 };
 
-exports.getMaterials = (application) => {
+export const getMaterials = (application: string) => {
     const application_encoded = encodeURIComponent(application);
     const url = `${LIMS_URL}/getIntakeTerms?recipe=${application_encoded}`;
     logger.info(`Sending request to ${url}`);
@@ -145,7 +145,7 @@ exports.getMaterials = (application) => {
         });
 };
 
-exports.getApplications = (material) => {
+export const getApplications = (material: string) => {
     const url = `${LIMS_URL}/getIntakeTerms?type=${material.replace('/', '_PIPI_SLASH_')}`;
     logger.info(`Sending request to ${url}`);
     return axios
@@ -165,7 +165,7 @@ exports.getApplications = (material) => {
             return formatDataMaterialsOrApps(resp);
         });
 };
-exports.getColumns = (material, application) => {
+export const getColumns = (material: string, application: string) => {
     const application_encoded = encodeURIComponent(application);
     logger.info(`encoded application: ${application_encoded}`)
     const url = `${LIMS_URL}/getIntakeTerms?type=${material.replace('/', '_PIPI_SLASH_')}&recipe=${application_encoded}`;
@@ -187,7 +187,7 @@ exports.getColumns = (material, application) => {
             return formatData(resp);
         });
 };
-exports.submit = (bankedSample) => {
+export const submit = (bankedSample: any) => {
     const url = `${LIMS_URL}/setBankedSample`;
     logger.info(`Sending request to ${url}`);
     return axios
@@ -196,7 +196,6 @@ exports.submit = (bankedSample) => {
             {},
             {
                 auth: { ...LIMS_AUTH },
-                httpsAgent: agent,
                 ...axiosConfig,
                 params: { ...bankedSample },
             }
@@ -218,7 +217,7 @@ exports.submit = (bankedSample) => {
         });
 };
 
-exports.submitBulk = (bankedSamples) => {
+export const submitBulk = (bankedSamples: any[]) => {
     const url = `${LIMS_URL}/setBankedSamples`;
     logger.info(`Sending bulk request to ${url} for ${bankedSamples.length} samples`);
     
@@ -233,7 +232,6 @@ exports.submitBulk = (bankedSamples) => {
             requestBody,
             {
                 auth: { ...LIMS_AUTH },
-                httpsAgent: agent,
                 ...axiosConfig,
                 headers: {
                     'Content-Type': 'application/json'
@@ -257,11 +255,11 @@ exports.submitBulk = (bankedSamples) => {
         });
 };
 
-exports.getOnco = () => {
-    const url = ONCO_URL;
-    logger.info('Sending request to OncoTree');
-    return axios
-        .get(url)
+export const getOnco = () => {
+        const url = ONCO_URL || '';
+        logger.info('Sending request to OncoTree');
+        return axios
+            .get(url)
         .then((resp) => {
             logger.info('Successfully retrieved response from OncoTree');
             return resp;
@@ -275,7 +273,7 @@ exports.getOnco = () => {
         });
 };
 
-exports.loadBankedSamples = (queryType, query) => {
+export const loadBankedSamples = (queryType: string, query: string) => {
     const url = `${LIMS_URL}/getBankedSamples?${queryType}=${query}`;
     logger.info(`Sending request to ${url}`);
     return axios
@@ -297,7 +295,7 @@ exports.loadBankedSamples = (queryType, query) => {
 };
 
 //  PROMOTE
-exports.promote = (data) => {
+export const promote = (data: any) => {
     const url = `${LIMS_URL}/promoteBankedSample`;
     logger.info(`Sending request to ${url}`);
     return axios
@@ -306,7 +304,6 @@ exports.promote = (data) => {
             {},
             {
                 auth: { ...LIMS_AUTH },
-                httpsAgent: agent,
                 ...axiosConfig,
                 params: { ...data },
             }
@@ -329,7 +326,7 @@ exports.promote = (data) => {
 };
 
 //  DMP
-exports.getAvailableProjectsFromDmp = (date) => {
+export const getAvailableProjectsFromDmp = (date: string) => {
     const url = `${DMP_URL}/getCMOTrackingIdList?date=${date}`;
     logger.info(`Sending request to ${url}`);
     return axios
@@ -350,7 +347,7 @@ exports.getAvailableProjectsFromDmp = (date) => {
 };
 
 // DMP
-exports.getProjectFromDmp = (trackingId) => {
+export const getProjectFromDmp = (trackingId: string) => {
     const url = `${DMP_URL}/getCMOSampleRequestDetails?trackingId=${trackingId}`;
     logger.info(`Sending request to ${url}`);
     return axios

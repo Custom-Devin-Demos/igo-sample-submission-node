@@ -66,3 +66,4 @@ typings/
 .DS_Store
 sqlSubmissions.js
 api/idTypeCounter.txt
+api/dist/

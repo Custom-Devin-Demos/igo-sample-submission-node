@@ -1,18 +1,22 @@
-const http = require('http');
-const express = require('express');
-const morgan = require('morgan');
-const path = require('path');
-const cors = require('cors');
-const cookieParser = require('cookie-parser');
+import http from 'http';
+import express from 'express';
+import morgan from 'morgan';
+import path from 'path';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import bodyparser from 'body-parser';
+import mongoose from 'mongoose';
+import jwtInCookie from 'jwt-in-cookie';
+import apiRouter from './routes/api';
+import UploadSubmissionRoutes from './routes/uploadSubmission';
+import * as apiResponse from './util/apiResponse';
 
-process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = 0;
+(process.env as any)['NODE_TLS_REJECT_UNAUTHORIZED'] = 0;
 
-const bodyparser = require('body-parser');
 // DB connection
 var MONGODB_URL = process.env.MONGODB_URL;
-var mongoose = require('mongoose');
 mongoose
-    .connect(MONGODB_URL, { useNewUrlParser: true, useUnifiedTopology: true })
+    .connect(MONGODB_URL || '', { useNewUrlParser: true, useUnifiedTopology: true })
     .then(() => {
         //don't show the log when it is test
         if (process.env.NODE_ENV !== 'test') {
@@ -26,7 +30,7 @@ mongoose
         process.exit(1);
     });
 
-var port = process.env.PORT;
+const port = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 const hostname = '127.0.0.1';
 
 var publicDir = path.join(__dirname, 'public');
@@ -34,7 +38,6 @@ var publicDir = path.join(__dirname, 'public');
 var app = express();
 
 app.use(cookieParser());
-const jwtInCookie = require('jwt-in-cookie');
 jwtInCookie.configure({ secret: process.env.JWT_SECRET });
 
 // middleware
@@ -63,15 +66,11 @@ if (process.env.NODE_ENV !== 'test') {
                 tokens['response-time'](req, res),
                 'ms',
                 '-',
-                res.user ? res.user.username : 'anonymous',
+                (res as any).user ? (res as any).user.username : 'anonymous',
             ].join(' ');
         })
     );
 }
-
-var apiRouter = require('./routes/api');
-var UploadSubmissionRoutes=require('./routes/uploadSubmission');// Upload submission routes
-var apiResponse = require('./util/apiResponse');
 
 app.use('/api/', apiRouter);
 app.use('/api/', UploadSubmissionRoutes);
@@ -95,4 +94,4 @@ server.listen(port, hostname, () => {
     console.log(`Server running at http://${hostname}:${port}/`);
 });
 
-module.exports = server;
+export default server;

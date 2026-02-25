@@ -1,9 +1,9 @@
-var express = require('express');
-var uploadRouter = require('./upload');
-var submissionRouter = require('./submission');
-var promoteRouter = require('./promote');
-var dmpRouter = require('./dmp');
-const { authenticate } = require('../middlewares/jwt');
+import express from 'express';
+import uploadRouter from './upload';
+import submissionRouter from './submission';
+import promoteRouter from './promote';
+import dmpRouter from './dmp';
+import { authenticate } from '../middlewares/jwt';
 var app = express();
 
 // routes to be separated into
@@ -18,4 +18,4 @@ app.use('/promote/', authenticate, promoteRouter);
 // app.use('/promote/',  promoteRouter);
 app.use('/dmp/',  dmpRouter);
 
-module.exports = app;
+export default app;

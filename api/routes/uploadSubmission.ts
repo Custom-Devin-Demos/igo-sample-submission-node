@@ -1,6 +1,6 @@
-var express = require('express');
-const UploadSubmission= require('../models/UploadSubmissionModel');
-const { naToExtractMapping } = require('../util/gridconstants');
+import express from 'express';
+import UploadSubmission from '../models/UploadSubmissionModel';
+import { naToExtractMapping } from '../util/gridconstants';
 //const UploadSubmissionController = require('../controllers/UploadSubmissionController');
 var router = express.Router();
 
@@ -8,12 +8,12 @@ var router = express.Router();
 
 
 
-function buildMaterialQuery(material) {
+function buildMaterialQuery(material: any) {
     if (!material) return {};
     
-    const materials = material.split(',').map(item => item.trim());
+    const materials = material.split(',').map((item: any) => item.trim());
    
-    const escapedMaterials = materials.map(m => m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const escapedMaterials = materials.map((m: any) => m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     
     return {
         Material: { 
@@ -25,7 +25,7 @@ function buildMaterialQuery(material) {
 
 
 
-function buildApplicationQuery(application) {
+function buildApplicationQuery(application: any) {
     if (!application) return {};
     
     const specialApplication = "10X GEX, VDJ, FB/CH or Visium";
@@ -34,7 +34,7 @@ function buildApplicationQuery(application) {
         return { Application: specialApplication };
     }
     
-    const applications = application.split(',').map(item => item.trim());
+    const applications = application.split(',').map((item: any) => item.trim());
     return { Application: { $in: applications } };
 }
 
@@ -45,7 +45,7 @@ router.get('/submissions', async (req, res) => {
         const submissions = await UploadSubmission.find().lean();
         res.json(submissions);
     } catch (err) {
-        res.status(500).json({ message: 'Error fetching submissions: ' + err.message });
+        res.status(500).json({ message: 'Error fetching submissions: ' + (err instanceof Error ? err.message : String(err)) });
     }
 });
 
@@ -64,11 +64,11 @@ router.get('/applications', async (req, res) => {
       
         const applications = await UploadSubmission.find(query, { Application: 1, _id: 0 }).lean();
         
-        let allApplications = [];
-        applications.forEach(app => {
+        let allApplications: any[] = [];
+        applications.forEach((app: any) => {
             if (app.Application) {
                 allApplications = allApplications.concat(
-                    app.Application.split(",").map(item => item.trim())
+                    app.Application.split(",").map((item: any) => item.trim())
                 );
             }
         });
@@ -109,7 +109,7 @@ router.get('/applications', async (req, res) => {
         
     } catch (err) {
         console.error("Error fetching Applications:", err);
-        res.status(500).json({ message: 'Error fetching Applications: ' + err.message });
+        res.status(500).json({ message: 'Error fetching Applications: ' + (err instanceof Error ? err.message : String(err)) });
     }
 });
 
@@ -128,21 +128,21 @@ router.get('/materials', async (req, res) => {
        
         const materials = await UploadSubmission.find(query, { Material: 1, _id: 0 }).lean();
         
-        let allMaterials = [];
-        materials.forEach(mat => {
+        let allMaterials: any[] = [];
+        materials.forEach((mat: any) => {
             if (mat.Material) {
                 allMaterials = allMaterials.concat(
-                    mat.Material.split(",").map(item => item.trim())
+                    mat.Material.split(",").map((item: any) => item.trim())
                 );
             }
         });
         
-        const uniqueMaterials = Array.from(new Set(allMaterials));
+        const uniqueMaterials: any = Array.from(new Set(allMaterials));
         res.status(200).json(uniqueMaterials);
         
     } catch (err) {
         console.error("Error fetching Materials:", err);
-        res.status(500).json({ message: 'Error fetching Materials: ' + err.message });
+        res.status(500).json({ message: 'Error fetching Materials: ' + (err instanceof Error ? err.message : String(err)) });
     }
 });
 
@@ -157,20 +157,20 @@ router.get('/species', async (req, res) => {
         
         const species = await UploadSubmission.find(query, { Species: 1, _id: 0 }).lean();
         
-        let uniqueSpecies = [];
-        species.forEach(doc => {
+        let uniqueSpecies: any[] = [];
+        species.forEach((doc: any) => {
             if (doc.Species) {
-                const speciesArray = doc.Species.split(',').map(item => item.trim());
+                const speciesArray = doc.Species.split(',').map((item: any) => item.trim());
                 uniqueSpecies = [...uniqueSpecies, ...speciesArray];
             }
         });
         
-        const finalSpecies = Array.from(new Set(uniqueSpecies));
+        const finalSpecies: any = Array.from(new Set(uniqueSpecies));
         res.status(200).json(finalSpecies);
         
     } catch (err) {
         console.error("Error fetching Species:", err);
-        res.status(500).json({ message: 'Error fetching Species: ' + err.message });
+        res.status(500).json({ message: 'Error fetching Species: ' + (err instanceof Error ? err.message : String(err)) });
     }
 });
   
@@ -191,9 +191,9 @@ router.get('/containers', async (req, res) => {
         const containers = await UploadSubmission.find(query, { Containers: 1, _id: 0 }).lean();
         
         let uniqueContainers = new Set();
-        containers.forEach(doc => {
+        containers.forEach((doc: any) => {
             if (doc.Containers) {
-                doc.Containers.split(',').map(item => item.trim()).forEach(container => {
+                doc.Containers.split(',').map((item: any) => item.trim()).forEach((container: any) => {
                     uniqueContainers.add(container);
                 });
             }
@@ -204,7 +204,7 @@ router.get('/containers', async (req, res) => {
         
     } catch (err) {
         console.error("Error fetching Containers:", err);
-        res.status(500).json({ message: 'Error fetching Containers: ' + err.message });
+        res.status(500).json({ message: 'Error fetching Containers: ' + (err instanceof Error ? err.message : String(err)) });
     }
 });
 // Routes for ReadLength
@@ -222,9 +222,9 @@ router.get('/readlength', async (req, res) => {
         const readLengths = await UploadSubmission.find(query, { ReadLength: 1, _id: 0 }).lean();
         
         let uniqueReadLengths = new Set();
-        readLengths.forEach(doc => {
+        readLengths.forEach((doc: any) => {
             if (doc.ReadLength) {
-                doc.ReadLength.split(',').map(item => item.trim()).forEach(readLength => {
+                doc.ReadLength.split(',').map((item: any) => item.trim()).forEach((readLength: any) => {
                     uniqueReadLengths.add(readLength);
                 });
             }
@@ -235,7 +235,7 @@ router.get('/readlength', async (req, res) => {
         
     } catch (err) {
         console.error("Error fetching ReadLength:", err);
-        res.status(500).json({ message: 'Error fetching readlength: ' + err.message });
+        res.status(500).json({ message: 'Error fetching readlength: ' + (err instanceof Error ? err.message : String(err)) });
     }
 });
 
@@ -254,8 +254,17 @@ router.get('/readlength', async (req, res) => {
             });
         }
         
-        const materialTrimmed = material.trim();
-        const applicationTrimmed = application.trim();
+        const materialStr = Array.isArray(material) ? material[0] : material;
+        const applicationStr = Array.isArray(application) ? application[0] : application;
+
+        if (typeof materialStr !== 'string' || typeof applicationStr !== 'string') {
+            return res.status(400).json({
+                error: 'Both material and application parameters must be strings',
+            });
+        }
+
+        const materialTrimmed = materialStr.trim();
+        const applicationTrimmed = applicationStr.trim();
         
         console.log(`Looking for nucleic acid types for: ${materialTrimmed} + ${applicationTrimmed}`);
         
@@ -272,12 +281,12 @@ router.get('/readlength', async (req, res) => {
             return res.status(200).json([]);
         }
         
-        if (!naToExtractMapping[applicationTrimmed]) {
+        if (!(naToExtractMapping as any)[applicationTrimmed]) {
             console.log(`Application "${applicationTrimmed}" not found in nucleic acid mapping`);
             return res.status(200).json([]);
         }
         
-        const applicationMapping = naToExtractMapping[applicationTrimmed];
+        const applicationMapping = (naToExtractMapping as any)[applicationTrimmed];
         const availableMaterials = Object.keys(applicationMapping);
         
         const matchingMaterial = availableMaterials.find(mappedMaterial => 
@@ -296,9 +305,9 @@ router.get('/readlength', async (req, res) => {
     } catch (err) {
         console.error("Error fetching Nucleic Acid Types:", err);
         res.status(500).json({ 
-            message: 'Error fetching nucleic acid types: ' + err.message 
+            message: 'Error fetching nucleic acid types: ' + (err instanceof Error ? err.message : String(err)) 
         });
     }
 });
 
-module.exports = router;
+export default router;

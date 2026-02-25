@@ -1,7 +1,5 @@
-import { reject } from 'async';
 import axios from 'axios';
-import { resolve } from 'path';
-const { logger } = require('../util/winston');
+import { logger } from '../util/winston';
 
 const oracledb = require('oracledb');
 
@@ -15,7 +13,7 @@ const CRDB_DB_USER = process.env.CRDB_DB_USER;
 const CRDB_DB_PW = process.env.CRDB_DB_PW;
 const CRDB_DB_URL = process.env.CRDB_DB_URL;
 
-const formatCrdb = (resp, mrn) => {
+const formatCrdb = (resp: any, mrn: any) => {
     let data = {};
     if (resp.data.PRM_JOB_STATUS.toString() === '0') {
         let sex = resp.data.PRM_PT_GENDER || '';
@@ -34,9 +32,9 @@ const formatCrdb = (resp, mrn) => {
     return data;
 };
 
-const formatDbResponse = (resp) => {
+const formatDbResponse = (resp: any) => {
     const data = resp.rows;
-    data.map((element) => {
+    data.map((element: any) => {
         //     { PT_MRN: '********', CMO_ID: 'AAA3AA', DMP_ID: 'P-000000' },
         element.crdbOutput = element['CMO_ID'];
         element.dmpId = element['DMP_ID'];
@@ -48,7 +46,7 @@ const formatDbResponse = (resp) => {
     return data;
 };
 
-exports.getCrdbId = (patientId) => {
+export const getCrdbId = (patientId: string) => {
     const url = CRDB_URL;
     logger.log('info', 'Sending request to CRDB');
     let data = {
@@ -63,7 +61,7 @@ exports.getCrdbId = (patientId) => {
         Accept: 'application/json',
     };
     return axios
-        .post(url, { ...data, headers })
+        .post(url || '', { ...data, headers })
         .then((resp) => {
             logger.log('info', 'Successfully retrieved response from CRDB');
             return resp;
@@ -77,11 +75,11 @@ exports.getCrdbId = (patientId) => {
         });
 };
 
-exports.getCrdbIds = (patientIds) => {
+export const getCrdbIds = (patientIds: string[]) => {
     return new Promise((resolve, reject) => {
         const url = CRDB_URL;
         logger.log('info', 'Sending request to CRDB');
-        let data = {
+        let data: any = {
             username: CRDB_USERNAME,
             password: CRDB_PASSWORD,
 
@@ -92,12 +90,12 @@ exports.getCrdbIds = (patientIds) => {
             'Content-Type': 'application/json',
             Accept: 'application/json',
         };
-        let result = [];
+        let result: any[] = [];
         let count = 1;
         patientIds.forEach((patientId) => {
             data.mrn = patientId;
             axios
-                .post(url, { ...data, headers })
+                .post(url || '', { ...data, headers })
                 .then((resp) => {
                     logger.log('info', 'Successfully retrieved response from CRDB');
                     result.push(formatCrdb(resp, patientId));
@@ -113,7 +111,7 @@ exports.getCrdbIds = (patientIds) => {
     });
 };
 
-exports.crdbDbQuery = (sql, values) => {
+export const crdbDbQuery = (sql: string, values: any[]) => {
     return new Promise((resolve, reject) => {
         oracledb
             .getConnection({
@@ -121,29 +119,29 @@ exports.crdbDbQuery = (sql, values) => {
                 password: CRDB_DB_PW,
                 connectString: CRDB_DB_URL,
             })
-            .then((connection) => {
+            .then((connection: any) => {
                 connection
                     .execute(sql, values)
 
-                    .then((result) => {
+                    .then((result: any) => {
                         // connection.close();
                         logger.log('info', 'Successfully retrieved response from CRDB for DB query.');
                         resolve(formatDbResponse(result));
                     })
-                    .catch((error) => {
+                    .catch((error: any) => {
                         connection.close();
                         logger.log('info', 'Error retrieving response from CRDB');
                         reject(error);
                     });
             })
-            .catch((error) => {
+            .catch((error: any) => {
                 reject(error);
             });
     });
 };
 
 
-exports.verifyDmpId = (sql, values) => {
+export const verifyDmpId = (sql: string, values: any[]) => {
     return new Promise((resolve, reject) => {
         oracledb
             .getConnection({
@@ -151,21 +149,21 @@ exports.verifyDmpId = (sql, values) => {
                 password: CRDB_DB_PW,
                 connectString: CRDB_DB_URL,
             })
-            .then((connection) => {
+            .then((connection: any) => {
                 connection
                     .execute(sql, values)
-                    .then(function (result) {
+                    .then(function (result: any) {
                         connection.close();
                         logger.log('info', 'Successfully retrieved response from CRDB for DMP ID query.');
                         resolve(formatDbResponse(result));
                     })
-                    .catch(function (error) {
+                    .catch(function (error: any) {
                         connection.close();
                         logger.log('info', 'Error retrieving response from CRDB');
                         reject(error);
                     });
             })
-            .catch((error) => {
+            .catch((error: any) => {
                 reject(error);
             });
     });
